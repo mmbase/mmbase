@@ -198,4 +198,40 @@ public class CastingTest  {
 
 
 
+
+    @Test
+    public void toXMLConcurrently() throws Exception {
+        java.util.concurrent.ExecutorService executor = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            List<java.util.concurrent.Future<String>> results = new ArrayList<java.util.concurrent.Future<String>>();
+            for (int i = 0; i < 400; i++) {
+                final int n = i;
+                results.add(executor.submit(new java.util.concurrent.Callable<String>() {
+                    @Override
+                    public String call() {
+                        org.w3c.dom.Document doc = Casting.toXML("<p n='" + n + "'>text <b>" + n + "</b></p>");
+                        return doc.getDocumentElement().getAttribute("n") + ":" + doc.getDocumentElement().getTextContent();
+                    }
+                }));
+            }
+            for (int i = 0; i < results.size(); i++) {
+                assertEquals(i + ":text " + i, results.get(i).get());
+            }
+        } finally {
+            executor.shutdown();
+        }
+    }
+
+    @Test
+    public void toXMLNoXInclude() throws Exception {
+        java.io.File secret = java.io.File.createTempFile("casting", ".txt");
+        try {
+            java.nio.file.Files.write(secret.toPath(), "secret".getBytes("UTF-8"));
+            org.w3c.dom.Document doc = Casting.toXML("<p xmlns:xi='http://www.w3.org/2001/XInclude'><xi:include href='" + secret.toURI() + "' parse='text' /></p>");
+            org.junit.Assert.assertFalse(doc.getDocumentElement().getTextContent().contains("secret"));
+        } finally {
+            secret.delete();
+        }
+    }
+
 }

@@ -1182,21 +1182,31 @@ public class Casting {
     }
 
 
-        static DocumentBuilder DOCUMENTBUILDER;
+    /**
+     * Configured once (DocumentBuilderFactory.newInstance() searches all jars). Deliberately without XInclude:
+     * the parsed values may come from users.
+     */
+    private static final DocumentBuilderFactory DOCUMENTBUILDERFACTORY;
     static {
-        try {
-            DocumentBuilderFactory dfactory = DocumentBuilderFactory.newInstance();
-            dfactory.setValidating(false);
-            dfactory.setNamespaceAware(true);
-            DOCUMENTBUILDER = dfactory.newDocumentBuilder();
-            DOCUMENTBUILDER.setEntityResolver(new org.mmbase.util.xml.EntityResolver(false));
-        } catch (ParserConfigurationException pce) {
-            log.error("[sax parser]: " + pce.toString(), pce);
-        } catch (Exception e) {
-            log.error(e);
-        }
-        assert DOCUMENTBUILDER != null;
+        DOCUMENTBUILDERFACTORY = DocumentBuilderFactory.newInstance();
+        DOCUMENTBUILDERFACTORY.setValidating(false);
+        DOCUMENTBUILDERFACTORY.setNamespaceAware(true);
     }
+
+    /**
+     * A new DocumentBuilder for every parse, so that parsing need not be synchronized: a DocumentBuilder may not be
+     * used by more than one thread at the same time.
+     */
+    private static DocumentBuilder newDocumentBuilder() throws ParserConfigurationException {
+        DocumentBuilder documentBuilder;
+        // A DocumentBuilderFactory is not guaranteed to be thread safe, but creating a builder is quick
+        synchronized(DOCUMENTBUILDERFACTORY) {
+            documentBuilder = DOCUMENTBUILDERFACTORY.newDocumentBuilder();
+        }
+        documentBuilder.setEntityResolver(new org.mmbase.util.xml.EntityResolver(false));
+        return documentBuilder;
+    }
+
     /**
      * Convert a String value to a Document
      * @param value The current value (can be null)
@@ -1213,14 +1223,12 @@ public class Casting {
         try {
             Document doc;
             final org.mmbase.util.xml.ErrorHandler errorHandler = new org.mmbase.util.xml.ErrorHandler(false, org.mmbase.util.xml.ErrorHandler.NEVER);
-            assert DOCUMENTBUILDER != null;
-            synchronized(DOCUMENTBUILDER) {
-                // dont log errors, and try to process as much as possible...
-                DOCUMENTBUILDER.setErrorHandler(errorHandler);
-                // ByteArrayInputStream?
-                // Yes, in contradiction to what one would think, XML are bytes, rather then characters.
-                doc = DOCUMENTBUILDER.parse(new ByteArrayInputStream(value.getBytes("UTF-8")));
-            }
+            final DocumentBuilder documentBuilder = newDocumentBuilder();
+            // dont log errors, and try to process as much as possible...
+            documentBuilder.setErrorHandler(errorHandler);
+            // ByteArrayInputStream?
+            // Yes, in contradiction to what one would think, XML are bytes, rather then characters.
+            doc = documentBuilder.parse(new ByteArrayInputStream(value.getBytes("UTF-8")));
             if (log.isTraceEnabled()) {
                 log.trace("parsed: " + XMLWriter.write(doc, false, true));
             }
@@ -1236,6 +1244,8 @@ public class Casting {
         } catch (IOException ioe) {
             String msg = "[io] not well formed xml: " + ioe.toString() + "\n" + Logging.stackTrace(ioe);
             throw new IllegalArgumentException(msg);
+        } catch (ParserConfigurationException pce) {
+            throw new IllegalStateException(pce.getMessage(), pce);
         }
     }
 
