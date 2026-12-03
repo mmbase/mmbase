@@ -136,4 +136,23 @@ public class DocumentReaderTest {
             testToDocument(element);
         }
     }
+
+    @Test
+    public void newDocumentBuilder() throws Exception {
+        javax.xml.parsers.DocumentBuilder ns = DocumentReader.newDocumentBuilder(false, false, true);
+        javax.xml.parsers.DocumentBuilder plain = DocumentReader.newDocumentBuilder(false, false, false);
+        assertNotSame(ns, DocumentReader.newDocumentBuilder(false, false, true));
+        assertTrue(ns.isNamespaceAware());
+        assertFalse(plain.isNamespaceAware());
+        assertFalse(ns.isValidating());
+        assertTrue(DocumentReader.newDocumentBuilder(true, true, true).isValidating());
+        assertTrue(ns.isXIncludeAware());
+
+        String xml = "<a xmlns='http://example.org/a'><b /></a>";
+        Element root = ns.parse(new InputSource(new StringReader(xml))).getDocumentElement();
+        assertEquals("http://example.org/a", root.getNamespaceURI());
+        assertEquals("a", root.getLocalName());
+        assertNull(plain.parse(new InputSource(new StringReader(xml))).getDocumentElement().getNamespaceURI());
+    }
+
 }

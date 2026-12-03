@@ -183,9 +183,30 @@ public class DocumentReader  {
         if (handler == null) handler = new ErrorHandler();
         if (resolver == null) resolver = new EntityResolver(validating);
         try {
-            // get a new documentbuilder...
-            DocumentBuilderFactory dfactory = DocumentBuilderFactory.newInstance();
-            // get document builder AFTER setting the validation
+            db = newDocumentBuilder(validating, xsd, true);
+            db.setErrorHandler(handler);
+            // set the entity resolver... which tell us where to find the dtd's
+            db.setEntityResolver(resolver);
+        } catch(ParserConfigurationException pce) {
+            log.error("a DocumentBuilder cannot be created which satisfies the configuration requested");
+            log.error(Logging.stackTrace(pce));
+            return null;
+        }
+        return db;
+    }
+
+    private static final Map<String, DocumentBuilderFactory> documentBuilderFactories = new java.util.concurrent.ConcurrentHashMap<String, DocumentBuilderFactory>();
+
+    /**
+     * {@link DocumentBuilderFactory#newInstance()} looks up the implementation every time (system property,
+     * jaxp.properties and a service lookup through all jars of the class loader), which is expensive
+     * in a web application. So the configured factories are created only once.
+     */
+    private static DocumentBuilderFactory getDocumentBuilderFactory(boolean validating, boolean xsd, boolean namespaceAware) {
+        String key = "" + validating + xsd + namespaceAware;
+        DocumentBuilderFactory dfactory = documentBuilderFactories.get(key);
+        if (dfactory == null) {
+            dfactory = DocumentBuilderFactory.newInstance();
             dfactory.setValidating(validating);
             try {
                 dfactory.setXIncludeAware(true);
@@ -206,21 +227,29 @@ public class DocumentReader  {
                     }
                 }
             }
-            dfactory.setNamespaceAware(true);
-
-            db = dfactory.newDocumentBuilder();
-
-            db.setErrorHandler(handler);
-
-            // set the entity resolver... which tell us where to find the dtd's
-            db.setEntityResolver(resolver);
-
-        } catch(ParserConfigurationException pce) {
-            log.error("a DocumentBuilder cannot be created which satisfies the configuration requested");
-            log.error(Logging.stackTrace(pce));
-            return null;
+            dfactory.setNamespaceAware(namespaceAware);
+            DocumentBuilderFactory prev = documentBuilderFactories.putIfAbsent(key, dfactory);
+            if (prev != null) {
+                dfactory = prev;
+            }
         }
-        return db;
+        return dfactory;
+    }
+
+    /**
+     * Creates a new DocumentBuilder (without error handler or entity resolver set), from a factory that is
+     * configured only once.
+     * @param validating     whether the documentbuilder validates
+     * @param xsd            whether validation is by XML schema (rather than DTD)
+     * @param namespaceAware whether the documentbuilder is namespace aware
+     * @since MMBase-1.9.7
+     */
+    public static DocumentBuilder newDocumentBuilder(boolean validating, boolean xsd, boolean namespaceAware) throws ParserConfigurationException {
+        DocumentBuilderFactory dfactory = getDocumentBuilderFactory(validating, xsd, namespaceAware);
+        // A DocumentBuilderFactory is not guaranteed to be thread safe
+        synchronized(dfactory) {
+            return dfactory.newDocumentBuilder();
+        }
     }
 
     /**

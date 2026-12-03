@@ -108,17 +108,38 @@ public class DataTypeTag extends CloudReferrerTag {
         }
     }
 
+    /**
+     * Datatype definitions that were validated already. Validating against the XSD (loading and compiling the schema)
+     * costs much more than parsing, and the same definitions are typically used on every request of a page.
+     */
+    private static final java.util.Set<String> VALIDATED = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
+    private static final int MAX_VALIDATED = 1000;
+
+    @Override
     public int doEndTag() throws JspTagException {
         StringBuilder buf = new StringBuilder("<datatype base=\"");
         buf.append(base.getString(this)).append("\" id=\"").append(getId()).append("\" ").append(ATTR).append(">");
         if (body != null) buf.append(body);
         buf.append("</datatype>");
         try {
-            org.xml.sax.ErrorHandler errorHandler = new ErrorHandler(false, ErrorHandler.WARNING);
-            org.xml.sax.EntityResolver resolver = new EntityResolver(true, DataTypeReader.class);
-            DocumentBuilder dbuilder = org.mmbase.util.xml.DocumentReader.getDocumentBuilder(true, true,
-                                                                                             errorHandler, resolver);
-            Element element = dbuilder.parse(new InputSource(new StringReader(buf.toString()))).getDocumentElement();
+            final String xml = buf.toString();
+            final boolean validate = ! VALIDATED.contains(xml);
+            final DocumentBuilder dbuilder;
+            if (validate) {
+                org.xml.sax.ErrorHandler errorHandler = new ErrorHandler(false, ErrorHandler.WARNING);
+                org.xml.sax.EntityResolver resolver = new EntityResolver(true, DataTypeReader.class);
+                dbuilder = org.mmbase.util.xml.DocumentReader.getDocumentBuilder(true, true, errorHandler, resolver);
+            } else {
+                // validated before. The schema has no default values, so the document is the same without validation
+                dbuilder = org.mmbase.util.xml.DocumentReader.newDocumentBuilder(false, false, true);
+            }
+            Element element = dbuilder.parse(new InputSource(new StringReader(xml))).getDocumentElement();
+            if (validate) {
+                if (VALIDATED.size() >= MAX_VALIDATED) {
+                    VALIDATED.clear();
+                }
+                VALIDATED.add(xml);
+            }
             DataTypeCollector collector = getCollector();
             BasicDataType dt = DataTypeReader.readDataType(element, getBaseDataType(collector), collector).dataType;
             collector.finish(dt);
@@ -134,6 +155,8 @@ public class DataTypeTag extends CloudReferrerTag {
             throw new TaglibException("" + buf + ":" + se.getMessage(), se);
         } catch (java.io.IOException ioe) {
             throw new TaglibException(ioe);
+        } catch (javax.xml.parsers.ParserConfigurationException pce) {
+            throw new TaglibException(pce);
         }
         body = null;
         return super.doEndTag();
