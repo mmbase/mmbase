@@ -148,12 +148,6 @@ See http://www.MMBase.org/license
     </dependency>
     <dependency>
       <groupId>org.mmbase</groupId>
-      <artifactId>mmbase-cloudcontext</artifactId>
-      <version>${mmbase.version}</version>
-      <classifier>classes</classifier>
-    </dependency>
-    <dependency>
-      <groupId>org.mmbase</groupId>
       <artifactId>mmbase-richtext</artifactId>
       <version>${mmbase.version}</version>
       <classifier>classes</classifier>
