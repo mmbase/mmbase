@@ -20,6 +20,7 @@ import javax.servlet.http.*;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
@@ -188,6 +189,78 @@ public class BotFilterTest {
         // invalid, but should not fail
         assertEquals("2:3:4:5::/64", BotFilter.clientKey("1::1:2:3:4:5:6:7:8:9"));
         assertEquals("1:2:3:4::/64", BotFilter.clientKey("1:2:3:4:5:6:7:8:9:10"));
+    }
+
+    /**
+     * @return status, Set-Cookie header, body
+     */
+    private static String[] listing(BotFilter filter, String path, String query, String... cookies) throws Exception {
+        HttpServletRequest request = (HttpServletRequest) Proxy.newProxyInstance(BotFilterTest.class.getClassLoader(), new Class<?>[] {HttpServletRequest.class}, (p, m, a) -> {
+            switch (m.getName()) {
+            case "getRequestURI":  return path;
+            case "getQueryString": return query;
+            case "getContextPath": return "";
+            case "getRemoteAddr":  return "1.2.3.4";
+            case "getHeader":      return "User-Agent".equals(a[0]) ? BROWSER : null;
+            case "getCookies": {
+                if (cookies.length == 0) {
+                    return null;
+                }
+                Cookie[] result = new Cookie[cookies.length];
+                for (int i = 0; i < cookies.length; i++) {
+                    result[i] = new Cookie(cookies[i], "1");
+                }
+                return result;
+            }
+            default:               return null;
+            }
+        });
+        final String[] out = {"200", null, null};
+        StringWriter body = new StringWriter();
+        HttpServletResponse response = (HttpServletResponse) Proxy.newProxyInstance(BotFilterTest.class.getClassLoader(), new Class<?>[] {HttpServletResponse.class}, (p, m, a) -> {
+            switch (m.getName()) {
+            case "setStatus":   out[0] = String.valueOf(a[0]); return null;
+            case "addHeader":   if ("Set-Cookie".equals(a[0])) out[1] = (String) a[1]; return null;
+            case "isCommitted": return false;
+            case "getWriter":   return new PrintWriter(body);
+            default:            return null;
+            }
+        });
+        filter.doFilter(request, response, (req, res) -> out[2] = "page");
+        if (out[2] == null) {
+            out[2] = body.toString();
+        }
+        return out;
+    }
+
+    @Test
+    public void listingOffset() throws Exception {
+        BotFilter filter = filter("listingPaths", "^/media/?$", "maxOffset", "1000");
+        assertEquals("404", listing(filter, "/media", "offset=1010&max=10", "JSESSIONID")[0]);
+        assertEquals("page", listing(filter, "/media", "offset=1000", "JSESSIONID")[2]);
+        assertEquals("page", listing(filter, "/media", "x=1&offset=abc")[2]);
+        // not a listing path
+        assertEquals("page", listing(filter, "/media/123", "offset=5000")[2]);
+        // challenge is off by default
+        assertEquals("page", listing(filter, "/media", "p=1&offset=10")[2]);
+    }
+
+    @Test
+    public void listingChallenge() throws Exception {
+        BotFilter filter = filter("listingPaths", "^/media/?$", "challenge", "true");
+        String[] challenged = listing(filter, "/media/", "p=1&sf=date");
+        assertEquals("200", challenged[0]);
+        assertEquals("bf=1; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax", challenged[1]);
+        assertTrue(challenged[2], challenged[2].contains("url=/media/?p=1&amp;sf=date&amp;_c=1"));
+        // the reload without the cookie: cookies are disabled
+        assertEquals("403", listing(filter, "/media/", "p=1&sf=date&_c=1")[0]);
+        // with the challenge cookie, or a session
+        assertEquals("page", listing(filter, "/media/", "p=1&sf=date&_c=1", "bf")[2]);
+        assertEquals("page", listing(filter, "/media/", "p=1", "JSESSIONID")[2]);
+        // without query string
+        assertEquals("page", listing(filter, "/media/", null)[2]);
+        assertEquals(1000, BotFilter.offset("a=1&offset=1000&offset=5"));
+        assertEquals(0, BotFilter.offset(null));
     }
 
     @Test

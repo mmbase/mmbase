@@ -35,6 +35,16 @@ import org.mmbase.util.logging.Logging;
  *       robots.txt, favicon.ico and the error pages; a site with feeds or an API that harvesters
  *       must be able to reach should add those with the <code>exempt</code> init-param.</li>
  *   <li>Requests with an empty or blocked User-Agent get a 403.</li>
+ *   <li>On listing pages (init-param <code>listingPaths</code>, a regular expression on the path):
+ *     <ul>
+ *       <li>an <code>offset</code> parameter above <code>maxOffset</code> gets a 404;</li>
+ *       <li>if <code>challenge</code> is true: requests with a query string, from clients that send neither a session cookie nor the
+ *           challenge cookie, get a tiny page that sets the challenge cookie and reloads itself
+ *           (a meta refresh, no JavaScript needed). Browsers pass it at once; crawlers that do not
+ *           keep cookies never get to the expensive page. If the cookie is still missing after the
+ *           reload, cookies are evidently disabled and a short explanation is shown instead.</li>
+ *     </ul>
+ *   </li>
  *   <li>A token bucket per client (IPv4 address, or IPv6 /64) limits the page rate: 429.</li>
  *   <li>A per client limit on concurrent page requests: 429.</li>
  *   <li>A global limit on concurrent page requests. Clients that present a session cookie may
@@ -49,7 +59,9 @@ import org.mmbase.util.logging.Logging;
  * <code>anonymousWaitMillis</code> (1000), <code>newSessionTimeout</code> (120 s),
  * <code>sessionTimeout</code> (1800 s), <code>sessionCookieName</code> (JSESSIONID), and the regular
  * expressions <code>blockedUserAgents</code>, <code>staticResources</code> and <code>exempt</code>, which
- * match the User-Agent header and the path within the context.
+ * match the User-Agent header and the path within the context. For listing pages: <code>listingPaths</code>
+ * (regular expression, default none), <code>maxOffset</code> (0: no maximum), <code>challenge</code> (false)
+ * and <code>challengeCookieName</code> (bf).
  *
  * Every 5 minutes it logs (on 'service' level) how many requests it passed, blocked, rate limited and shed.
  *
@@ -73,7 +85,13 @@ public class BotFilter implements Filter {
 
     static final String DEFAULT_EXEMPT = "^/(robots\\.txt|favicon\\.ico|errorpages/.*)$";
 
+    static final String CHALLENGE_PARAMETER = "_c";
+
     private boolean enabled = true;
+    private Pattern listingPaths;
+    private int maxOffset;
+    private boolean challenge;
+    private String challengeCookieName = "bf";
     private Pattern blockedAgents;
     private Pattern staticResources;
     private Pattern exempt;
@@ -96,6 +114,8 @@ public class BotFilter implements Filter {
     private final AtomicLong rateLimited = new AtomicLong();
     private final AtomicLong shed = new AtomicLong();
     private final AtomicLong passed = new AtomicLong();
+    private final AtomicLong challenged = new AtomicLong();
+    private final AtomicLong tooDeep = new AtomicLong();
     private final AtomicLong lastReport = new AtomicLong(System.currentTimeMillis());
 
     static final class Client {
@@ -137,9 +157,15 @@ public class BotFilter implements Filter {
         newSessionTimeout = (int) number(config, "newSessionTimeout", 120);
         sessionTimeout = (int) number(config, "sessionTimeout", 1800);
         sessionCookieName = param(config, "sessionCookieName", sessionCookieName);
+        String listing = param(config, "listingPaths", "");
+        listingPaths = listing.isEmpty() ? null : Pattern.compile(listing);
+        maxOffset = (int) number(config, "maxOffset", 0);
+        challenge = Boolean.parseBoolean(param(config, "challenge", "false"));
+        challengeCookieName = param(config, "challengeCookieName", challengeCookieName);
         global = new Semaphore(maxConcurrent, true);
         log.info("BotFilter enabled=" + enabled + " pagesPerMinute=" + (ratePerSecond * 60) + " burst=" + burst +
-                 " maxConcurrentPerClient=" + maxConcurrentPerClient + " maxConcurrent=" + maxConcurrent);
+                 " maxConcurrentPerClient=" + maxConcurrentPerClient + " maxConcurrent=" + maxConcurrent +
+                 " listingPaths=" + listingPaths + " maxOffset=" + maxOffset + " challenge=" + challenge);
     }
 
     private static double number(FilterConfig config, String name, double def) {
@@ -186,6 +212,21 @@ public class BotFilter implements Filter {
             return;
         }
 
+        if (listingPaths != null && listingPaths.matcher(path).matches()) {
+            String query = request.getQueryString();
+            if (maxOffset > 0 && offset(query) > maxOffset) {
+                tooDeep.incrementAndGet();
+                reject(response, HttpServletResponse.SC_NOT_FOUND, 0,
+                       "Results beyond " + maxOffset + " are not available. Please refine your search, or reverse the sort order.");
+                return;
+            }
+            if (challenge && query != null && !query.isEmpty() && !hasCookie(request, sessionCookieName) && !hasCookie(request, challengeCookieName)) {
+                challenged.incrementAndGet();
+                challenge(request, response, query);
+                return;
+            }
+        }
+
         String key = clientKey(clientAddress(request));
         Client client = clients.get(key);
         if (client == null) {
@@ -207,7 +248,7 @@ public class BotFilter implements Filter {
             return;
         }
         try {
-            boolean hasSession = hasSessionCookie(request);
+            boolean hasSession = hasCookie(request, sessionCookieName);
             boolean acquired;
             try {
                 acquired = global.tryAcquire(hasSession ? sessionWaitMillis : anonymousWaitMillis, TimeUnit.MILLISECONDS);
@@ -254,16 +295,62 @@ public class BotFilter implements Filter {
         }
     }
 
-    private boolean hasSessionCookie(HttpServletRequest request) {
+    private static boolean hasCookie(HttpServletRequest request, String name) {
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie c : cookies) {
-                if (sessionCookieName.equals(c.getName())) {
+                if (name.equals(c.getName())) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    /**
+     * The value of the offset parameter in the query string, or 0. The query string is parsed by
+     * hand, because calling getParameter would fix the request's character encoding before the
+     * later filters get to set it.
+     */
+    static long offset(String query) {
+        if (query == null) {
+            return 0;
+        }
+        long result = 0;
+        for (String pair : query.split("&")) {
+            if (pair.startsWith("offset=")) {
+                try {
+                    result = Math.max(result, Long.parseLong(pair.substring("offset=".length()).trim()));
+                } catch (NumberFormatException nfe) {
+                    // ignored, the page itself deals with it
+                }
+            }
+        }
+        return result;
+    }
+
+    private void challenge(HttpServletRequest request, HttpServletResponse response, String query) throws IOException {
+        response.setHeader("Cache-Control", "no-store");
+        response.setHeader("X-Robots-Tag", "noindex, nofollow");
+        response.setContentType("text/html;charset=UTF-8");
+        boolean retried = query.equals(CHALLENGE_PARAMETER + "=1") || query.endsWith("&" + CHALLENGE_PARAMETER + "=1");
+        PrintWriter w = response.getWriter();
+        if (retried) {
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            w.println("<!DOCTYPE html><html><head><title>Cookies required</title></head><body>" +
+                      "<p>Browsing and searching this site needs cookies. Please enable them and try again.</p></body></html>");
+        } else {
+            String target = escape(request.getRequestURI() + "?" + query + "&" + CHALLENGE_PARAMETER + "=1");
+            response.setStatus(HttpServletResponse.SC_OK);
+            response.addHeader("Set-Cookie", challengeCookieName + "=1; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax");
+            w.println("<!DOCTYPE html><html><head><meta http-equiv=\"refresh\" content=\"0; url=" + target + "\">" +
+                      "<title>One moment</title></head><body><p><a href=\"" + target + "\">Continue</a></p></body></html>");
+        }
+        w.flush();
+    }
+
+    private static String escape(String s) {
+        return s.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     private static void reject(HttpServletResponse response, int status, int retryAfter, String message) throws IOException {
@@ -375,7 +462,9 @@ public class BotFilter implements Filter {
             return;
         }
         long b = blocked.getAndSet(0), r = rateLimited.getAndSet(0), s = shed.getAndSet(0), p = passed.getAndSet(0);
-        log.service("Last " + ((now - last) / 1000) + "s: passed=" + p + " blocked=" + b + " ratelimited=" + r +
+        long c = challenged.getAndSet(0), d = tooDeep.getAndSet(0);
+        log.service("Last " + ((now - last) / 1000) + "s: passed=" + p + " blocked=" + b + " challenged=" + c +
+                    " toodeep=" + d + " ratelimited=" + r +
                     " shed=" + s + " clients=" + clients.size() + " busy=" + (maxConcurrent - global.availablePermits()));
     }
 
