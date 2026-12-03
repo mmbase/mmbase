@@ -42,7 +42,6 @@ public class DocumentReader  {
     private static Logger log = Logging.getLoggerInstance(DocumentReader.class);
 
     /** for the document builder of javax.xml. */
-    private static Map<String, DocumentBuilder> documentBuilders = Collections.synchronizedMap(new HashMap<String, DocumentBuilder>());
 
     protected static final String FILENOTFOUND = "FILENOTFOUND://";
 
@@ -278,8 +277,8 @@ public class DocumentReader  {
 
     /**
      * Creates a DocumentBuilder.
-     * DocumentBuilders that use the default error handler or entity resolver are cached (one for validating,
-     * one for non-validating document buidlers).
+     * Every call returns a new one, because a DocumentBuilder may not be used by more than one thread at the same
+     * time (they used to be cached and shared). Creating one is cheap, since the factories are cached.
      * @param validating if true, the documentbuilder will validate documents read
      * @param xsd        if true, validating will be done by an XML schema definiton.
      * @param handler a ErrorHandler class to use for catching parsing errors, pass null to use the default handler
@@ -289,17 +288,7 @@ public class DocumentReader  {
      */
     public static DocumentBuilder getDocumentBuilder(boolean validating, boolean xsd, org.xml.sax.ErrorHandler handler, org.xml.sax.EntityResolver resolver) {
         validating = validate(validating);
-        if (handler == null && resolver == null) {
-            String key = "" + validating + xsd;
-            DocumentBuilder db = documentBuilders.get(key);
-            if (db == null) {
-                db = createDocumentBuilder(validating, xsd, null, null);
-                documentBuilders.put(key, db);
-            }
-            return db;
-        } else {
-            return createDocumentBuilder(validating, xsd, handler, resolver);
-        }
+        return createDocumentBuilder(validating, xsd, handler, resolver);
     }
 
     /**
