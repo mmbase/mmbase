@@ -29,13 +29,19 @@ jobs:
      image: ghcr.io/mmbase/build:9-jdk8
     env:
       MAVEN_ARGS: '--no-transfer-progress --color always'
+    outputs:
+      commit_timestamp: ${{ steps.vars.outputs.commit_timestamp }}
+      project_version: ${{ steps.vars.outputs.project_version }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
+      - name: Mark workspace as safe for git
+        # the container runs as a different user than the owner of the checkout, which makes git (and so buildnumber-maven-plugin) fail with 'dubious ownership'
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Import GPG key
         run: |
           echo "${{ secrets.GPG_SECRET_KEY }}" | gpg --batch --import
       - name: Cache Maven local repository
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             ~/.m2/repository
@@ -58,7 +64,7 @@ jobs:
         if: success() || failure()    # run this step even if previous step failed
         with:
           files: '**/target/surefire-reports/TEST-*.xml'    # Path to test
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         if: github.ref == 'refs/heads/MMBase-1_9'
         with:
           token: ${{ secrets.CODECOV_TOKEN }} # required
@@ -67,7 +73,6 @@ jobs:
       - name: Set variables
         id: vars
         run: |
-          git config --global --add safe.directory /__w/mmbase/mmbase
           commit_timestamp=$(git show -s --format="%ci" ${{github.sha}})
           echo commit $commit_timestamp
           echo "commit_timestamp=${commit_timestamp}" >> "$GITHUB_OUTPUT"
@@ -89,11 +94,11 @@ jobs:
     needs: maven
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/mmbase/build:9-jdk8
+      image: ghcr.io/mmbase/build:11-jdk8
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Cache Maven local repository
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             ~/.m2/repository
@@ -187,8 +192,8 @@ jobs:
             CI_COMMIT_REF_NAME=${{ github.ref_name }}
             CI_COMMIT_SHA=${{ github.sha }}
             CI_COMMIT_TITLE=${{ github.event.head_commit.message }}
-            CI_COMMIT_TIMESTAMP=${{ needs.build.outputs.outputs.commit_timestamp }}
-            PROJECT_VERSION=${{ needs.build.outputs.outputs.project_version }}
+            CI_COMMIT_TIMESTAMP=${{ needs.maven.outputs.commit_timestamp }}
+            PROJECT_VERSION=${{ needs.maven.outputs.project_version }}
 
 
 
