@@ -115,6 +115,16 @@ public class SitemapTest {
         assertTrue(config.sources.isEmpty());
     }
 
+    @Test
+    public void notANumber() throws Exception {
+        try {
+            new SitemapConfig(parse("<sitemap ttl='6h' />"));
+            fail();
+        } catch (IllegalArgumentException iae) {
+            assertEquals("Attribute 'ttl' of <sitemap> is not a number: '6h'", iae.getMessage());
+        }
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void unknownElement() throws Exception {
         new SitemapConfig(parse("<sitemap><foo /></sitemap>"));
@@ -190,6 +200,10 @@ public class SitemapTest {
         assertEquals("https://e.org/sitemap.xml?page=3", index.getElementsByTagNameNS(SitemapWriter.NS, "loc").item(2).getTextContent());
         assertEquals("1970-01-01T00:00:24Z", index.getElementsByTagNameNS(SitemapWriter.NS, "lastmod").item(2).getTextContent());
         assertEquals(24000, result.get(0).lastModified());
+        assertEquals(24000, result.lastModified(0));
+        assertEquals(9000, result.lastModified(1));
+        assertEquals(5000, result.lastModified(4));
+        assertEquals(-1, result.lastModified(5));
         assertNull(result.get(5));
         assertNull(result.get(-1));
     }
@@ -227,6 +241,7 @@ public class SitemapTest {
         assertEquals(2, read.files.size());
         assertEquals(3, read.getCount());
         assertEquals(3000, read.files.get(1).lastModified);
+        assertEquals(3000, read.lastModified(0));
         assertEquals(new File(dir, SitemapWriter.INDEX), read.get(0));
         assertNull(SitemapWriter.Result.read(folder.newFolder()));
     }

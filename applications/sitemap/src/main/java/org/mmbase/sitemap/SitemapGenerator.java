@@ -95,7 +95,7 @@ public class SitemapGenerator {
                     try {
                         SitemapConfig config = readConfig();
                         File dir = directory(config);
-                        File[] generations = dir.listFiles(f -> f.isDirectory() && f.getName().matches("\\d+"));
+                        File[] generations = dir.listFiles(f -> f.isDirectory() && f.getName().matches("\\d{1,18}"));
                         if (generations != null && generations.length > 0) {
                             Arrays.sort(generations, Comparator.comparing((File f) -> Long.parseLong(f.getName())).reversed());
                             current = SitemapWriter.Result.read(generations[0]);

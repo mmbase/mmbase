@@ -14,6 +14,9 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
+import org.mmbase.util.logging.Logger;
+import org.mmbase.util.logging.Logging;
+
 /**
  * Streams {@link SitemapEntry}s to sitemap files in a directory. A new file is started when the
  * current one would get more than the maximum number of urls or bytes, or when {@link #newFile}
@@ -25,6 +28,8 @@ import java.util.*;
  * @since MMBase-1.9.7
  */
 public class SitemapWriter implements Closeable {
+
+    private static final Logger log = Logging.getLoggerInstance(SitemapWriter.class);
 
     static final String NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
     static final String XHTML_NS = "http://www.w3.org/1999/xhtml";
@@ -122,7 +127,7 @@ public class SitemapWriter implements Closeable {
                 }
                 w.write("</sitemapindex>\n");
             }
-            new File(directory, INDEX).setLastModified(newest(files));
+            touch(new File(directory, INDEX), newest(files));
         }
         Properties info = new Properties();
         info.setProperty("generated", String.valueOf(generated));
@@ -159,8 +164,18 @@ public class SitemapWriter implements Closeable {
         out = null;
         long lm = lastModified > 0 ? lastModified : generated;
         String name = fileName(files.size() + 1);
-        new File(directory, name).setLastModified(lm);
+        touch(new File(directory, name), lm);
         files.add(new FileInfo(name, urls, lm));
+    }
+
+    /**
+     * Sets the last modification time of the file, for whoever looks at it. What is served relies
+     * on {@link Result#lastModified} though, so failure is only logged.
+     */
+    private static void touch(File file, long time) {
+        if (!file.setLastModified(time)) {
+            log.warn("Could not set last modification time of " + file);
+        }
     }
 
     static String fileName(int i) {
@@ -249,6 +264,20 @@ public class SitemapWriter implements Closeable {
                 return null;
             }
             return new File(directory, files.get(page - 1).name);
+        }
+
+        /**
+         * The last modification time of what {@link #get} returns for the same page: the newest
+         * &lt;lastmod&gt; of its entries (the generation time if none), or -1 if there is no such page.
+         */
+        public long lastModified(int page) {
+            if (page == 0) {
+                return files.size() > 1 ? newest(files) : files.get(0).lastModified;
+            }
+            if (files.size() < 2 || page < 1 || page > files.size()) {
+                return -1;
+            }
+            return files.get(page - 1).lastModified;
         }
 
         /**

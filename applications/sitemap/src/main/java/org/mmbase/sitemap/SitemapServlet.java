@@ -55,8 +55,13 @@ public class SitemapServlet extends HttpServlet {
 
     @Override
     protected long getLastModified(HttpServletRequest request) {
-        File file = file(request);
-        return file == null ? -1 : file.lastModified() / 1000 * 1000;
+        SitemapWriter.Result current = generator.getCurrent();
+        Integer page = page(request);
+        if (current == null || page == null) {
+            return -1;
+        }
+        long lastModified = current.lastModified(page);
+        return lastModified < 0 ? -1 : lastModified / 1000 * 1000;
     }
 
     @Override
@@ -70,13 +75,15 @@ public class SitemapServlet extends HttpServlet {
             response.sendError(HttpServletResponse.SC_SERVICE_UNAVAILABLE, "The sitemap is being generated");
             return;
         }
-        File file = file(request);
+        SitemapWriter.Result current = generator.getCurrent();
+        Integer page = page(request);
+        File file = page == null ? null : current.get(page);
         if (file == null || !file.isFile()) {
             response.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
         response.setContentType("application/xml;charset=UTF-8");
-        response.setDateHeader("Last-Modified", file.lastModified());
+        response.setDateHeader("Last-Modified", current.lastModified(page));
         response.setHeader("Cache-Control", "public, max-age=3600");
         response.setContentLength((int) file.length());
         try (InputStream in = new FileInputStream(file)) {
@@ -89,14 +96,16 @@ public class SitemapServlet extends HttpServlet {
         }
     }
 
-    private File file(HttpServletRequest request) {
-        SitemapWriter.Result current = generator.getCurrent();
-        if (current == null) {
-            return null;
-        }
+    /**
+     * The requested page: 0 for the sitemap itself, n for ?page=n, <code>null</code> if that is not a number.
+     */
+    private static Integer page(HttpServletRequest request) {
         String p = request.getParameter("page");
+        if (p == null) {
+            return 0;
+        }
         try {
-            return current.get(p == null ? 0 : Integer.parseInt(p));
+            return Integer.valueOf(p);
         } catch (NumberFormatException nfe) {
             return null;
         }

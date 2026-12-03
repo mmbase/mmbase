@@ -153,9 +153,9 @@ public class SitemapConfig {
         Element root = document.getDocumentElement();
         String base = attr(root, "baseurl");
         baseUrl = base == null ? null : base.replaceAll("/+$", "");
-        ttl = Long.parseLong(attr(root, "ttl", "21600")) * 1000;
-        maxUrls = (int) Math.max(1, Math.min(MAX_URLS, Long.parseLong(attr(root, "maxurls", "" + MAX_URLS))));
-        maxBytes = Math.max(1024, Math.min(MAX_BYTES, Long.parseLong(attr(root, "maxbytes", "" + (10 * 1024 * 1024)))));
+        ttl = number(root, "ttl", 21600) * 1000;
+        maxUrls = (int) Math.max(1, Math.min(MAX_URLS, number(root, "maxurls", MAX_URLS)));
+        maxBytes = Math.max(1024, Math.min(MAX_BYTES, number(root, "maxbytes", 10 * 1024 * 1024)));
         String langs = attr(root, "languages");
         if (langs != null) {
             for (String l : langs.split("\\s*,\\s*")) {
@@ -289,6 +289,18 @@ public class SitemapConfig {
     private static String attr(Element e, String name) {
         String v = e.getAttribute(name);
         return v == null || v.trim().isEmpty() ? null : v.trim();
+    }
+
+    private static long number(Element e, String name, long def) {
+        String v = attr(e, name);
+        if (v == null) {
+            return def;
+        }
+        try {
+            return Long.parseLong(v);
+        } catch (NumberFormatException nfe) {
+            throw new IllegalArgumentException("Attribute '" + name + "' of <" + name(e) + "> is not a number: '" + v + "'", nfe);
+        }
     }
 
     private static String attr(Element e, String name, String def) {
