@@ -128,18 +128,30 @@ public class BotFilter implements Filter {
         blockedAgents = Pattern.compile(param(config, "blockedUserAgents", DEFAULT_BLOCKED_AGENTS));
         staticResources = Pattern.compile(param(config, "staticResources", DEFAULT_STATIC));
         exempt = Pattern.compile(param(config, "exempt", DEFAULT_EXEMPT));
-        ratePerSecond = Double.parseDouble(param(config, "pagesPerMinute", "60")) / 60d;
-        burst = Double.parseDouble(param(config, "burst", "20"));
-        maxConcurrentPerClient = Integer.parseInt(param(config, "maxConcurrentPerClient", "4"));
-        maxConcurrent = Integer.parseInt(param(config, "maxConcurrent", "40"));
-        sessionWaitMillis = Long.parseLong(param(config, "sessionWaitMillis", "15000"));
-        anonymousWaitMillis = Long.parseLong(param(config, "anonymousWaitMillis", "1000"));
-        newSessionTimeout = Integer.parseInt(param(config, "newSessionTimeout", "120"));
-        sessionTimeout = Integer.parseInt(param(config, "sessionTimeout", "1800"));
+        ratePerSecond = number(config, "pagesPerMinute", 60) / 60d;
+        burst = number(config, "burst", 20);
+        maxConcurrentPerClient = (int) number(config, "maxConcurrentPerClient", 4);
+        maxConcurrent = (int) number(config, "maxConcurrent", 40);
+        sessionWaitMillis = (long) number(config, "sessionWaitMillis", 15000);
+        anonymousWaitMillis = (long) number(config, "anonymousWaitMillis", 1000);
+        newSessionTimeout = (int) number(config, "newSessionTimeout", 120);
+        sessionTimeout = (int) number(config, "sessionTimeout", 1800);
         sessionCookieName = param(config, "sessionCookieName", sessionCookieName);
         global = new Semaphore(maxConcurrent, true);
         log.info("BotFilter enabled=" + enabled + " pagesPerMinute=" + (ratePerSecond * 60) + " burst=" + burst +
                  " maxConcurrentPerClient=" + maxConcurrentPerClient + " maxConcurrent=" + maxConcurrent);
+    }
+
+    private static double number(FilterConfig config, String name, double def) {
+        String value = param(config, name, null);
+        if (value == null) {
+            return def;
+        }
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException nfe) {
+            throw new IllegalArgumentException("Init-param '" + name + "' of " + config.getFilterName() + " is not a number: '" + value + "'", nfe);
+        }
     }
 
     private static String param(FilterConfig config, String name, String def) {
@@ -326,8 +338,10 @@ public class BotFilter implements Filter {
         for (int i = 0; i < head.length && i < 8; i++) {
             groups[i] = head[i];
         }
-        for (int i = 0; i < tail.length && i < 8; i++) {
-            groups[8 - tail.length + i] = tail[i];
+        // a valid address has at most 8 groups; of an invalid one, use the last ones
+        int t = Math.min(tail.length, 8);
+        for (int i = 0; i < t; i++) {
+            groups[8 - t + i] = tail[tail.length - t + i];
         }
         StringBuilder key = new StringBuilder();
         for (int i = 0; i < 4; i++) {

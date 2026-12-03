@@ -19,6 +19,7 @@ import javax.servlet.*;
 import javax.servlet.http.*;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import org.junit.Test;
 
 /**
@@ -51,6 +52,9 @@ public class BotFilterTest {
     }
 
     private static BotFilter filter(String... params) {
+        if (params.length % 2 != 0) {
+            throw new IllegalArgumentException("Expected name/value pairs");
+        }
         Map<String, String> map = new HashMap<>();
         for (int i = 0; i < params.length; i += 2) {
             map.put(params[i], params[i + 1]);
@@ -181,5 +185,18 @@ public class BotFilterTest {
         assertEquals("2001:db8:0:1::/64", BotFilter.clientKey("2001:DB8:0000:0001:ffff:1:2:3"));
         assertEquals("0:0:0:0::/64", BotFilter.clientKey("::1"));
         assertEquals("fe80:0:0:0::/64", BotFilter.clientKey("fe80::1%eth0"));
+        // invalid, but should not fail
+        assertEquals("2:3:4:5::/64", BotFilter.clientKey("1::1:2:3:4:5:6:7:8:9"));
+        assertEquals("1:2:3:4::/64", BotFilter.clientKey("1:2:3:4:5:6:7:8:9:10"));
+    }
+
+    @Test
+    public void notANumber() {
+        try {
+            filter("burst", "lots");
+            fail();
+        } catch (IllegalArgumentException iae) {
+            assertEquals("Init-param 'burst' of bots is not a number: 'lots'", iae.getMessage());
+        }
     }
 }
