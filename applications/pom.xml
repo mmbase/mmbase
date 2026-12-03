@@ -52,6 +52,7 @@
         <!-- module>rmmci/test</module-->
 
         <module>jumpers</module>
+        <module>sitemap</module>
         <module>xmlimporter</module>
         <module>largeobjects</module>
         <module>oscache-cache</module>
@@ -86,6 +87,7 @@
         <module>searchrelate</module>
         <module>richtext</module>
         <module>jumpers</module>
+        <module>sitemap</module>
         <module>clustering</module>
       </modules>
     </profile>
@@ -106,6 +108,7 @@
         <module>searchrelate</module>
         <module>richtext</module>
         <module>jumpers</module>
+        <module>sitemap</module>
         <module>clustering</module>
       </modules>
     </profile>
