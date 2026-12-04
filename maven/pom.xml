@@ -21,6 +21,5 @@
   <modules>
     <module>codestandards</module>
     <module>assembly-descriptors</module>
-    <module>mmbase-maven-plugin</module>
   </modules>
 </project>
