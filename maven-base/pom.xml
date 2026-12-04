@@ -23,6 +23,8 @@ See http://www.MMBase.org/license
   <name>MMBase Base</name>
 
   <properties>
+    <!-- org.mmbase:mmbase-parent is also made by github.com/mmbase/mmbase-parent, and on GitHub Packages a package belongs to one repository -->
+    <github.repository>mmbase-parent</github.repository>
     <servlet.version>2.5</servlet.version>
     <jsp.version>2.1</jsp.version>
     <jsp.groupId>javax.servlet.jsp</jsp.groupId>

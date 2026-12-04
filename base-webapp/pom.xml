@@ -16,6 +16,8 @@
   <version>2.0-SNAPSHOT</version>
 
   <properties>
+    <!-- back from mmbase-parent (see maven-base) -->
+    <github.repository>mmbase</github.repository>
     <standard.scope>runtime</standard.scope>
     <base.version>${mmbase.version}</base.version>
   </properties>

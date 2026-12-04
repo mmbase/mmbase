@@ -19,6 +19,8 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
   <packaging>pom</packaging>
 
   <properties>
+    <!-- the repository in github.com/mmbase that the profile publish-github deploys to (GitHub links a package to one repository) -->
+    <github.repository>mmbase</github.repository>
     <compiler.fork>false</compiler.fork>
     <mmbase.version.number>2.0</mmbase.version.number>
     <mmbase.version.postfix>-SNAPSHOT</mmbase.version.postfix>
@@ -658,12 +660,12 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
         <repository>
           <id>github</id>
           <name>GitHub Packages</name>
-          <url>https://maven.pkg.github.com/mmbase/mmbase</url>
+          <url>https://maven.pkg.github.com/mmbase/${github.repository}</url>
         </repository>
         <snapshotRepository>
           <id>github</id>
           <name>GitHub Packages</name>
-          <url>https://maven.pkg.github.com/mmbase/mmbase</url>
+          <url>https://maven.pkg.github.com/mmbase/${github.repository}</url>
         </snapshotRepository>
       </distributionManagement>
     </profile>

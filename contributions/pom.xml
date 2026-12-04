@@ -10,6 +10,11 @@
     <version>2.0-SNAPSHOT</version>
     <relativePath>../maven-base/pom.xml</relativePath>
   </parent>
+
+  <properties>
+    <!-- back from mmbase-parent (see maven-base) -->
+    <github.repository>mmbase</github.repository>
+  </properties>
   <artifactId>mmbase-contributions-parent</artifactId>
   <packaging>pom</packaging>
   <name>MMBase Contributions</name>
