@@ -984,7 +984,6 @@ public class Lucene extends ReloadableModule implements NodeEventListener, Relat
             }
 
 
-
             String elementName = queryDefinition.elementManager.getName();
             NodeList childNodes = queryElement.getChildNodes();
             for (int k = 0; k < childNodes.getLength(); k++) {
@@ -998,14 +997,17 @@ public class Lucene extends ReloadableModule implements NodeEventListener, Relat
             }
 
             if (log.isDebugEnabled()) {
-                 log.debug("Configured builder " + elementName + " with query:" + queryDefinition.query);
+                log.debug("Configured builder " + elementName + " with query:" + queryDefinition.query);
             }
             return queryDefinition;
+        } catch (org.mmbase.bridge.NotFoundException notFoundException) {
+            configErrors.add(notFoundException.getMessage());
+            log.info("NotFoundException in " + queryElement.getOwnerDocument().getDocumentURI() + " for index " + XMLWriter.write(queryElement, true, true) + " " + notFoundException.getMessage());
         } catch (Exception e) {
             configErrors.add(e.getMessage());
             log.warn("Invalid query in " + queryElement.getOwnerDocument().getDocumentURI() + " for index " + XMLWriter.write(queryElement, true, true), e);
-            return null;
         }
+        return null;
     }
 
     protected final IdEventListener idListener = new IdEventListener() {
