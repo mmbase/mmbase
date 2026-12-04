@@ -45,8 +45,8 @@ public class Config implements java.io.Serializable {
 
     private static final Logger log = Logging.getLoggerInstance(Config.class);
 
-    // protocol string to test referrer pages
-    private final static String PROTOCOL = "http://";
+    // an absolute URL (http:, https:, or any other scheme), to recognize referrer pages given absolutely
+    private final static java.util.regex.Pattern ABSOLUTE_URL = java.util.regex.Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*:.*", java.util.regex.Pattern.DOTALL);
 
     // default values
 
@@ -696,27 +696,15 @@ public class Config implements java.io.Serializable {
                 /* Determin the 'referring' page, and add its directory to the URIResolver.
                    That means that xml can be placed relative to this page, and xsl's int xsl-dir.
                  */
-                URL ref;
-                // capture direct reference of http:// and https:// referers
-                int protocolPos= config.backPage.indexOf(PROTOCOL);
-
-                if (protocolPos >= 0 ) { // given absolutely
-                    String path = new URL(config.backPage).getPath();
-                    ref = new URL(getResource(path.substring(request.getContextPath().length())), ".");
-                    // TODO: What if it happened to be not from the same server?
-                } else {
-                    // Was given relatively, that's trickie, because cannot use URL object to take of query.
-                    String bp = config.backPage;
-                    int questionPos = bp.indexOf('?');
-                    if (questionPos != -1) {
-                        bp = bp.substring(0, questionPos);
-                    }
-                    URL path = getResource(bp);
-
-                    if (path != null) {
-                        ref = new URL(path, ".");
-                    } else {
-                        ref = null;
+                // The back page comes from the client (Referer header or 'referrer' parameter), so only
+                // its path is used, and only resolved inside this web application: xml's and xsl's must
+                // never be fetched from wherever the client points to.
+                URL ref = null;
+                String path = webappPath(config.backPage);
+                if (path != null) {
+                    URL page = getLocalResource(path);
+                    if (page != null) {
+                        ref = new URL(page, ".");
                     }
                 }
                 if (ref != null) {
@@ -736,7 +724,8 @@ public class Config implements java.io.Serializable {
                 */
                 config.templates = request.getParameter("templates");
                 if (config.templates != null) {
-                    URL templatesDir = getResource(config.templates);
+                    String templatesPath = webappPath(config.templates);
+                    URL templatesDir = templatesPath == null ? null : getLocalResource(templatesPath);
                     if (templatesDir == null) {
                         throw new WizardException("" +  config.templates + " does not exist");
                     }
@@ -781,6 +770,60 @@ public class Config implements java.io.Serializable {
 
         public URL getResource(String path) {
             return ResourceLoader.getWebRoot().getResource(path);
+        }
+
+        /**
+         * Like {@link #getResource(String)}, but never returns a URL on another server (http:, https:, ftp:).
+         * A relative path which is itself an absolute URL would otherwise be resolved to exactly that URL.
+         */
+        URL getLocalResource(String path) {
+            URL u = getResource(path);
+            if (u == null) {
+                return null;
+            }
+            String protocol = u.getProtocol();
+            if ("http".equals(protocol) || "https".equals(protocol) || "ftp".equals(protocol)) {
+                log.warn("Not using remote " + u + " (from '" + path + "')");
+                return null;
+            }
+            return u;
+        }
+
+        /**
+         * Converts a page given by the client (an absolute URL like https://host/context/dir/page.jsp, or a path) to
+         * a path in this web application. Query and fragment are removed. Of an absolute URL (any scheme) only the
+         * path is used, without the context path. Returns <code>null</code> if nothing usable remains.
+         */
+        String webappPath(String page) {
+            if (page == null) {
+                return null;
+            }
+            int end = page.length();
+            int questionPos = page.indexOf('?');
+            if (questionPos != -1) {
+                end = questionPos;
+            }
+            int hashPos = page.indexOf('#');
+            if (hashPos != -1 && hashPos < end) {
+                end = hashPos;
+            }
+            String path = page.substring(0, end);
+            if (ABSOLUTE_URL.matcher(path).matches()) {
+                try {
+                    path = new URI(path).getPath();
+                } catch (URISyntaxException use) {
+                    log.debug(use.getMessage());
+                    return null;
+                }
+                if (path == null) { // opaque, like 'mailto:...'
+                    return null;
+                }
+                String contextPath = request.getContextPath();
+                if (path.startsWith(contextPath)) {
+                    path = path.substring(contextPath.length());
+                }
+            }
+            return path.length() == 0 ? null : path;
         }
 
 
