@@ -349,7 +349,10 @@ public class CommandServer {
             }
         } else {
             if (logger == null) logger = System.out;
-            String host = args.size() > 1 ? args.get(0) : "localhost";
+            String host = args.size() > 1 ? args.get(0) : null;
+            if ("*".equals(host)) {
+                host = null;
+            }
             int port    = args.size() == 1 ? Integer.parseInt(args.get(0)) : Integer.parseInt(args.get(1));
 
             final BlockingQueue<Runnable> socketQueue = new  LinkedBlockingQueue<Runnable>();
@@ -369,8 +372,12 @@ public class CommandServer {
                     }
                 };
             ServerSocket server = new ServerSocket();
-            SocketAddress address = new InetSocketAddress(host, port);
-            server.bind(address);
+            if (host == null) {
+                logger.println("Binding to all interfaces");
+                server.bind(new InetSocketAddress(port));
+            } else {
+                server.bind(new InetSocketAddress(host, port));
+            }
             logger.println("Started " + server + " (using " + numberOfThreads + " threads, " + maxDuration + " ms)");
             SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
             while (true) {
