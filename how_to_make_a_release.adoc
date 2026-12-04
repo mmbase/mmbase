@@ -69,6 +69,8 @@ IMPORTANT: Maven Central allows only a limited number of publications per month 
 
 In batch mode (`BATCH_MODE=true`) it only uploads with `PUBLISH=true`.
 
+A `-SNAPSHOT` version (as on `MMBase-1_9`, built by GitHub Actions) skips all this: snapshots are deployed directly to the snapshot repository, and don't count as publications.
+
 So: run it once, answer `n`, and look at the result first. A bundle can also be checked by hand:
 
 [source,sh]
