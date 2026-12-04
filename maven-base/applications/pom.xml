@@ -9,6 +9,11 @@
     <version>2.0-SNAPSHOT</version>
   </parent>
 
+  <properties>
+    <!-- back from mmbase-parent (see maven-base) -->
+    <github.repository>mmbase</github.repository>
+  </properties>
+
   <artifactId>mmbase-application-parent</artifactId>
   <packaging>pom</packaging>
   <name>MMBase Applications Base</name>

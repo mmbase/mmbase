@@ -19,6 +19,8 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
   <packaging>pom</packaging>
 
   <properties>
+    <!-- the repository in github.com/mmbase that the profile publish-github deploys to (GitHub links a package to one repository) -->
+    <github.repository>mmbase</github.repository>
     <compiler.fork>false</compiler.fork>
     <mmbase.version.number>2.0</mmbase.version.number>
     <mmbase.version.postfix>-SNAPSHOT</mmbase.version.postfix>
@@ -461,18 +463,6 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
           </execution>
         </executions>
       </plugin>
-      <plugin>
-        <groupId>org.sonatype.central</groupId>
-        <artifactId>central-publishing-maven-plugin</artifactId>
-        <version>0.12.0</version>
-        <extensions>true</extensions>
-        <configuration>
-          <publishingServerId>central</publishingServerId>
-          <autoPublish>true</autoPublish>
-          <waitUntil>published</waitUntil>
-          <ignorePublishedComponents>true</ignorePublishedComponents>
-        </configuration>
-      </plugin>
     </plugins>
   </build>
 
@@ -573,6 +563,18 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
 
   <repositories>
     <repository>
+      <!-- snapshots of mmbase-parent, mmbase-bom etc. (-Dpublish.to=github). Needs a server 'github' with a token that can read packages -->
+      <id>github</id>
+      <name>GitHub Packages of github.com/mmbase</name>
+      <url>https://maven.pkg.github.com/mmbase/*</url>
+      <releases>
+        <enabled>true</enabled>
+      </releases>
+      <snapshots>
+        <enabled>true</enabled>
+      </snapshots>
+    </repository>
+    <repository>
       <!-- jai-* is not in central, jms (which is dependeny of oscache) isn't either -->
       <id>jboss</id>
       <name>JBoss maven 2 repository</name>
@@ -593,6 +595,18 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
 
   <pluginRepositories>
     <pluginRepository>
+      <!-- snapshots of mmbase-parent, mmbase-bom etc. (-Dpublish.to=github). Needs a server 'github' with a token that can read packages -->
+      <id>github</id>
+      <name>GitHub Packages of github.com/mmbase</name>
+      <url>https://maven.pkg.github.com/mmbase/*</url>
+      <releases>
+        <enabled>true</enabled>
+      </releases>
+      <snapshots>
+        <enabled>true</enabled>
+      </snapshots>
+    </pluginRepository>
+    <pluginRepository>
       <name>Central Portal Snapshots</name>
       <id>central-portal-snapshots</id>
       <url>https://central.sonatype.com/repository/maven-snapshots/</url>
@@ -606,10 +620,65 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
   </pluginRepositories>
 
   <profiles>
+    <!--
+      Where releases/snapshots are published. Selected with -Dpublish.to=central|github (default: central)
+    -->
+    <profile>
+      <id>publish-central</id>
+      <activation>
+        <property>
+          <name>publish.to</name>
+          <value>!github</value>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <version>0.12.0</version>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>true</autoPublish>
+              <waitUntil>published</waitUntil>
+              <ignorePublishedComponents>true</ignorePublishedComponents>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <id>publish-github</id>
+      <activation>
+        <property>
+          <name>publish.to</name>
+          <value>github</value>
+        </property>
+      </activation>
+      <distributionManagement>
+        <repository>
+          <id>github</id>
+          <name>GitHub Packages</name>
+          <url>https://maven.pkg.github.com/mmbase/${github.repository}</url>
+        </repository>
+        <snapshotRepository>
+          <id>github</id>
+          <name>GitHub Packages</name>
+          <url>https://maven.pkg.github.com/mmbase/${github.repository}</url>
+        </snapshotRepository>
+      </distributionManagement>
+    </profile>
     <profile>
       <id>default</id>
+      <!--
+        Not activeByDefault: that would be off as soon as another profile of this pom is active (e.g. publish-central)
+      -->
       <activation>
-        <activeByDefault>true</activeByDefault>
+        <property>
+          <name>modules</name>
+          <value>!subset1</value>
+        </property>
       </activation>
       <modules>
         <module>maven</module>
@@ -625,8 +694,14 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
     <profile>
       <id>mmapplications_subset1</id>
       <!--
-          No no example-app, no maven stuff
+          No no example-app, no maven stuff. -Dmodules=subset1
       -->
+      <activation>
+        <property>
+          <name>modules</name>
+          <value>subset1</value>
+        </property>
+      </activation>
       <modules>
         <module>maven/assembly-descriptors</module>
         <module>core</module>

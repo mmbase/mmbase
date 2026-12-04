@@ -34,3 +34,9 @@ for r in mmbase-bom mmbase-parent mmbase-utils mmbase-bridge mmbase-maven-plugin
 for r in mmbase-rmmci mmbase-taglib; do (cd ../$r && ../mmbase/mvnw install) ; done
 ./mvnw install
 ```
+
+# Publishing
+
+`./build-all.sh` deploys snapshots directly, and for a release it makes, checks and (after confirmation) uploads one bundle to Maven Central, which allows only a few publications a month.
+
+With `PUBLISH_TO=github ./build-all.sh` (profile `publish-github`, `-Dpublish.to=github`) it deploys to GitHub Packages instead: `https://maven.pkg.github.com/mmbase/mmbase`, server id `github`. In GitHub Actions: run the build workflow by hand with `publishTo: github`. Using artifacts from GitHub Packages needs that repository and a token with `read:packages` in `settings.xml` (also for public packages).

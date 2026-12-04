@@ -8,22 +8,36 @@ import org.mmbase.util.functions.Parameters;
 
 public class UtilsTest extends TestCase {
 
+    /**
+     * Transforms a small taglib xml with applications/share/xslt/xml2block.xslt (relative to core, where the tests run)
+     */
     public void testXslTransform() throws IOException, TransformerException {
-        URL url = new URL("file:///Users/michiel/github/mmbase/mmbase/applications/taglib/src/main/xml/mmbase-taglib.xml");
-        StringWriter writer = new StringWriter();
-        InputStream inputStream = url.openStream();
-        try {
-            Utils.xslTransform(Parameters.VOID,
-                url,
-                inputStream,
-                writer,
-                new URL("file:///Users/michiel/github/mmbase/mmbase/applications/share/xslt/xml2block.xslt")
-            );
-            System.out.println(writer.toString());
-        } finally {
-            inputStream.close();
+        File xslt = new File("../applications/share/xslt/xml2block.xslt");
+        if (! xslt.exists()) {
+            System.out.println("Skipped, not found " + xslt.getAbsolutePath());
+            return;
         }
-
-
+        File xml = File.createTempFile("taglib", ".xml");
+        try {
+            Writer w = new OutputStreamWriter(new FileOutputStream(xml), "UTF-8");
+            w.write("<taglib><info>Test taglib</info></taglib>");
+            w.close();
+            URL url = xml.toURI().toURL();
+            StringWriter writer = new StringWriter();
+            InputStream inputStream = url.openStream();
+            try {
+                Utils.xslTransform(Parameters.VOID,
+                    url,
+                    inputStream,
+                    writer,
+                    xslt.toURI().toURL()
+                );
+            } finally {
+                inputStream.close();
+            }
+            assertTrue(writer.toString(), writer.toString().startsWith("<div"));
+        } finally {
+            xml.delete();
+        }
     }
 }

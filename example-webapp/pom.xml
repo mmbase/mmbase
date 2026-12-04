@@ -22,6 +22,8 @@
   <version>2.0-SNAPSHOT</version>
 
   <properties>
+    <!-- back from mmbase-parent (see maven-base) -->
+    <github.repository>mmbase</github.repository>
     <jdbcUrl>jdbc:hsqldb:file:data/mmbase</jdbcUrl>
     <!-- E.g. use
          -DjdbcUrl=jdbc:hsqldb:hsql://localhost/testb
