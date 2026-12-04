@@ -34,7 +34,6 @@
   </dependencyManagement>
 
   <properties>
-    <mmbase.repos>scp://mmbase.org/home/tomcat/downloads/</mmbase.repos>
   </properties>
 
   <profiles>
@@ -163,22 +162,6 @@
 
   </profiles>
 
-  <distributionManagement>
-    <repository>
-      <id>mmbase</id>
-      <name>MMBase maven 2 repository</name>
-      <url>${mmbase.repos}maven2</url>
-    </repository>
-    <snapshotRepository>
-      <id>mmbase-snapshots</id>
-      <name>MMBase Maven2 Snapshot Repository</name>
-      <url>${mmbase.repos}snapshots</url>
-    </snapshotRepository>
-    <site>
-      <id>mmbase-website</id>
-      <url>${mmbase.repos}mm2/</url>
-    </site>
-  </distributionManagement>
 
 
 </project>
