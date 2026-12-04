@@ -114,7 +114,7 @@ public class ConnectionRenderer extends AbstractRenderer {
                         w.write(buf, 0, c);
                     }
                 } else {
-                    URL x = ResourceLoader.getConfigurationRoot().getResource(xsl);
+                    URL x = ResourceLoader.getConfigurationRoot().getConfiguredResource(xsl);
                     Utils.xslTransform(blockParameters, u, inputStream, w, x);
                 }
 
