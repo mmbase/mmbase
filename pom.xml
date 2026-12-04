@@ -561,6 +561,18 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
 
   <repositories>
     <repository>
+      <!-- snapshots of mmbase-parent, mmbase-bom etc. (-Dpublish.to=github). Needs a server 'github' with a token that can read packages -->
+      <id>github</id>
+      <name>GitHub Packages of github.com/mmbase</name>
+      <url>https://maven.pkg.github.com/mmbase/*</url>
+      <releases>
+        <enabled>true</enabled>
+      </releases>
+      <snapshots>
+        <enabled>true</enabled>
+      </snapshots>
+    </repository>
+    <repository>
       <!-- jai-* is not in central, jms (which is dependeny of oscache) isn't either -->
       <id>jboss</id>
       <name>JBoss maven 2 repository</name>
@@ -580,6 +592,18 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
   </repositories>
 
   <pluginRepositories>
+    <pluginRepository>
+      <!-- snapshots of mmbase-parent, mmbase-bom etc. (-Dpublish.to=github). Needs a server 'github' with a token that can read packages -->
+      <id>github</id>
+      <name>GitHub Packages of github.com/mmbase</name>
+      <url>https://maven.pkg.github.com/mmbase/*</url>
+      <releases>
+        <enabled>true</enabled>
+      </releases>
+      <snapshots>
+        <enabled>true</enabled>
+      </snapshots>
+    </pluginRepository>
     <pluginRepository>
       <name>Central Portal Snapshots</name>
       <id>central-portal-snapshots</id>
