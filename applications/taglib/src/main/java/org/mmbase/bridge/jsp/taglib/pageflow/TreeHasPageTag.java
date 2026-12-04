@@ -78,6 +78,8 @@ public class TreeHasPageTag extends CloudReferrerTag implements Condition {
         } catch (IOException ioe) {
             log.error(ioe);
             return SKIP_BODY;
+        } catch (javax.servlet.ServletException se) {
+            throw new TaglibException(se);
         }
     }
 

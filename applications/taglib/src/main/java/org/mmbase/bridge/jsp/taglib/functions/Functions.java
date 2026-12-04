@@ -177,7 +177,12 @@ public class Functions {
         TreeHelper th = new TreeHelper();
         th.setCloud(cloud);
         javax.servlet.http.HttpServletRequest req = (javax.servlet.http.HttpServletRequest) pageContext.getRequest();
-        String t = th.findTreeFile(page, Casting.toString(objectList), pageContext.getSession());
+        String t;
+        try {
+            t = th.findTreeFile(page, Casting.toString(objectList), pageContext.getSession());
+        } catch (javax.servlet.ServletException se) {
+            throw new javax.servlet.jsp.JspTagException(se.getMessage(), se);
+        }
         if (t == null || "".equals(t)) {
             // not found, avoid Exceptions, this will generaly produce a 404 in stead. Which is
             // clear enough.

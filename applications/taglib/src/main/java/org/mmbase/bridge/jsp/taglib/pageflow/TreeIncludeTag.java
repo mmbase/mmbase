@@ -57,6 +57,8 @@ public class TreeIncludeTag extends IncludeTag {
             return treePage;
         } catch (java.io.IOException ioe) {
             throw new TaglibException(ioe);
+        } catch (javax.servlet.ServletException se) {
+            throw new TaglibException(se);
         }
     }
 
