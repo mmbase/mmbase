@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE logging PUBLIC "-//MMBase//DTD logging config 1.0//EN" "https://www.mmbase.org/dtd/logging_1_0.dtd">
 <logging>
+   <!-- Log4j 2 (log4j-api and log4j-core needed). For log4j 1.2 (reload4j), use:
    <class>org.mmbase.util.logging.log4j.Log4jImpl</class>
    <configuration>log4j.xml</configuration>
+   -->
+   <class>org.mmbase.util.logging.log4j2.Log4j2Impl</class>
+   <configuration>log4j2.xml</configuration>
 </logging>

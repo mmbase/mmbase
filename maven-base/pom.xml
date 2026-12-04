@@ -43,7 +43,8 @@ See http://www.MMBase.org/license
     -->
 
 
-    <log4j.version>1.2.17</log4j.version>
+    <!-- reload4j: log4j 1.2 with its security problems fixed, for Log4jImpl -->
+    <reload4j.version>1.2.26</reload4j.version>
     <log4j2.version>2.26.1</log4j2.version>
 
     <compile.flags>-Xlint:unchecked,deprecation,fallthrough,finally</compile.flags>
@@ -409,9 +410,9 @@ See http://www.MMBase.org/license
       </dependency>
 
       <dependency>
-        <groupId>log4j</groupId>
-        <artifactId>log4j</artifactId>
-        <version>${log4j.version}</version>
+        <groupId>ch.qos.reload4j</groupId>
+        <artifactId>reload4j</artifactId>
+        <version>${reload4j.version}</version>
       </dependency>
       <dependency>
         <groupId>org.apache.logging.log4j</groupId>

@@ -685,13 +685,27 @@
                   </varlistentry>
 
                   <varlistentry>
+                    <term><classname>org.mmbase.util.logging.log4j2.Log4j2Impl</classname></term>
+
+                    <listitem>
+                      <para>The default since MMBase 1.9.7. Based on Log4j 2;
+                      log4j-api and log4j-core are required. Its configuration
+                      is a Log4j 2 configuration file, by default
+                      'log4j2.xml'. MMBase's extra level 'service' can be used
+                      in it.</para>
+                    </listitem>
+                  </varlistentry>
+
+                  <varlistentry>
                     <term><classname>org.mmbase.util.logging.log4j.Log4jImpl</classname></term>
 
                     <listitem>
-                      <para>This is the advised and default. This
-                      implementation is based on the log4j system, and if this
-                      one is chosen, the log4j.jar is required. The version of
-                      log4j.jar must be 1.2.</para>
+                      <para>Based on log4j 1.2. If this one is chosen, a log4j
+                      1.2 jar is required, e.g. reload4j. This was the default
+                      until MMBase 1.9.7. A site that has its own 'log4j.xml'
+                      but no 'log.xml' must now either add a 'log.xml' that
+                      selects this class, or convert its configuration to
+                      Log4j 2.</para>
                     </listitem>
                   </varlistentry>
                 </variablelist></para>

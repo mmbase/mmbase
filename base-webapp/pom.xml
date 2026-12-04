@@ -73,9 +73,19 @@
       <artifactId>taglibs-standard-impl</artifactId>
       <scope>${standard.scope}</scope>
     </dependency>
+    <!-- logging: Log4j 2 is the default (config/log/log.xml). reload4j (log4j 1.2) for Log4jImpl, which a
+         log.xml can still select -->
     <dependency>
-      <groupId>log4j</groupId>
-      <artifactId>log4j</artifactId>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.logging.log4j</groupId>
+      <artifactId>log4j-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ch.qos.reload4j</groupId>
+      <artifactId>reload4j</artifactId>
     </dependency>
 
 
