@@ -55,6 +55,16 @@ if [ "$TARGET" != "deploy" ] ; then
   exit
 fi
 
+VERSION=$($MVN -N -q help:evaluate -Dexpression=project.version -DforceStdout)
+echo "Version: $VERSION"
+if [[ "$VERSION" == *-SNAPSHOT ]] ; then
+  # Snapshots go straight to the snapshot repository: no bundle, and they
+  # don't count as publications.
+  echo "============= Deploying snapshots"
+  $MVN -U clean deploy
+  exit
+fi
+
 echo "============= 1. Building and bundling, NOT uploading"
 $MVN -U clean deploy -DskipUpload=true
 
