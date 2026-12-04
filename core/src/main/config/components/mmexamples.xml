@@ -5,7 +5,7 @@
     xmlns="http://www.mmbase.org/xmlns/component"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://www.mmbase.org/xmlns/component
-                        http://www.mmbase.org/xmlns/component.xsd">
+                        https://www.mmbase.org/xmlns/component.xsd">
 
   <description xml:lang="en">MMExamples - MMBase example component</description>
   <description xml:lang="nl">MMExamples - MMBase voorbeeld component</description>
@@ -19,15 +19,15 @@
       The MMExamples are several examples of components, applications and other
       functionalities which are build with MMBase. In the list below you will find
       several examples that are (yet) not rewritten as components. These can be found
-      in the /mmexamples directory. It is adviced to remove these from a production 
+      in the /mmexamples directory. It is adviced to remove these from a production
       environment.
       Other examples can be found in the sub-menu below 'Examples'.
     </description>
     <description xml:lang="nl">
        De MMExamples zijn verschillende voorbeelden van componenten, applicaties en andere
-       functionaliteiten die met MMBase gemaakt zijn. In het onderstaand overzicht zijn 
+       functionaliteiten die met MMBase gemaakt zijn. In het onderstaand overzicht zijn
        links opgenomen naar voorbeelden die (nog) niet omgezet zijn naar MMBase componenten.
-       De voorbeelden kunnen gevonden worden in de /mmexamples directory. Het is aan te 
+       De voorbeelden kunnen gevonden worden in de /mmexamples directory. Het is aan te
        raden deze directory in een productie-omgeving te verwijderen.
        Overige voorbeelden vind je via het submenu onder 'Voorbeelden'.
     </description>
