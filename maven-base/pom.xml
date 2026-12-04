@@ -44,6 +44,7 @@ See http://www.MMBase.org/license
 
 
     <log4j.version>1.2.17</log4j.version>
+    <log4j2.version>2.26.1</log4j2.version>
 
     <compile.flags>-Xlint:unchecked,deprecation,fallthrough,finally</compile.flags>
 
@@ -411,6 +412,13 @@ See http://www.MMBase.org/license
         <groupId>log4j</groupId>
         <artifactId>log4j</artifactId>
         <version>${log4j.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.logging.log4j</groupId>
+        <artifactId>log4j-bom</artifactId>
+        <version>${log4j2.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
       </dependency>
 
       <dependency>

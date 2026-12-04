@@ -164,6 +164,7 @@ public final class Log4jImpl extends org.apache.log4j.Logger  implements Logger 
 
     }
 
+    @Override
     public void setLevel(Level p) {
         switch (p.toInt()) {
         case Level.TRACE_INT:   setLevel(Log4jLevel.TRACE);   break;
@@ -219,6 +220,7 @@ public final class Log4jImpl extends org.apache.log4j.Logger  implements Logger 
     /**
      *  A new logging method that takes the SERVICE priority.
      */
+    @Override
     public final void service(Object message) {
         // disable is defined in Category
         if (log4jRepository.isDisabled(Log4jLevel.SERVICE_INT)) {
@@ -229,6 +231,7 @@ public final class Log4jImpl extends org.apache.log4j.Logger  implements Logger 
             forcedLog(classname, Log4jLevel.SERVICE, message, null);
     }
 
+    @Override
     public final void service(Object message, Throwable t) {
         // disable is defined in Category
         if (log4jRepository.isDisabled(Log4jLevel.SERVICE_INT)) {
@@ -239,6 +242,7 @@ public final class Log4jImpl extends org.apache.log4j.Logger  implements Logger 
             forcedLog(classname, Log4jLevel.SERVICE, message, t);
     }
 
+    @Override
     public final boolean isServiceEnabled() {
         if(log4jRepository.isDisabled( Log4jLevel.SERVICE_INT))
             return false;
@@ -252,6 +256,7 @@ public final class Log4jImpl extends org.apache.log4j.Logger  implements Logger 
         return Log4jLevel.TRACE.isGreaterOrEqual(this.getEffectiveLevel());
     }
 
+    @Override
     public final boolean isEnabledFor(Level l) {
         return ! log4jRepository.isDisabled(l.toInt());
     }

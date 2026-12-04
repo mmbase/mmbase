@@ -157,21 +157,21 @@ public interface Logger {
      * Returns true if for this category (Logger), a call to trace
      * would do something.
      */
-    public boolean isTraceEnabled();
+    boolean isTraceEnabled();
 
 
     /**
      * Returns true if for this category (Logger), a call to debug (or
      * trace) would do something.
      */
-    public boolean isDebugEnabled();
+    boolean isDebugEnabled();
     // public boolean isInfoEnabled();
 
     /**
      * Returns true if for this category (Logger), a call to service
      * (or debug or trace) would do something.
      */
-    public boolean isServiceEnabled();
+    boolean isServiceEnabled();
 
 
     /**
@@ -184,12 +184,12 @@ public interface Logger {
      * Level.WARN, Level.ERROR or Level.FATAL.
      */
 
-    public void setLevel(Level p);
+    void setLevel(Level p);
 
 
     /**
      * @since MMBase-1.9.2
      */
-    public boolean isEnabledFor(Level l);
+    boolean isEnabledFor(Level l);
 
 }
