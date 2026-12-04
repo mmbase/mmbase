@@ -1,40 +1,36 @@
+let validator;
 
-var validator;
+(function () {
+    document.addEventListener("DOMContentLoaded", function() {
 
-if (typeof($) != 'undefined') {
-    Widgets.instance.enumerationSuggestion("body.config select[name=mmjspeditors_uri]");
-    $(document).ready(
-	function(ev) {
-	    validator = new MMBaseValidator();
-            validator.logEnabled = false;
-            validator.traceEnabled = false;
-            validator.validateHook = function() {
-                var okbutton = document.getElementById('okbutton');
-                if (okbutton != null) okbutton.disabled = this.invalidElements != 0;
-                var savebutton = document.getElementById('savebutton');
-                if (savebutton != null) savebutton.disabled = this.invalidElements != 0;
-            };
-            validator.lang = $("html head meta[name='MMBase-Language']").attr("content");
-            validator.sessionName = $("html head meta[name='MMBase-SessionName']").attr("content");
-	    
-            var nt = $("html head meta[name='MMBase-NodeType']").attr("content");
-            if (nt != null && nt.length > 0) {
-                validator.prefetchNodeManager(nt);
+        Widgets.instance.enumerationSuggestion("body.config select[name=mmjspeditors_uri]");
+
+        validator = new MMBaseValidator();
+        validator.logEnabled = false;
+        validator.traceEnabled = false;
+        validator.validateHook = function (valid, element) {
+            const okbutton = document.getElementById("okbutton");
+            if (okbutton != null) {
+                okbutton.disabled = this.invalidElements !== 0;
             }
-	    validator.addValidation($("form[name=change]"));
-	    validator.addValidation($("form[name=create]"));
+            const savebutton = document.getElementById("savebutton");
+            if (savebutton != null) {
+                savebutton.disabled = this.invalidElements !== 0;
+            }
+        };
 
-            var uploader = new MMUploader();
-            uploader.validator = validator;
-            $(document).bind("mmValidate", function(ev, validator, valid) {
-                    if (valid && ev.target.type == 'file') {
-                        // Doesn't work in current implementation of this editors.
+        validator.lang = document.querySelector("html head meta[name='MMBase-Language']")?.getAttribute("content") || "en";
+        validator.sessionName = document.querySelector("html head meta[name='MMBase-SessionName']")?.getAttribute("content");
+        const nt = document.querySelector("html head meta[name='MMBase-NodeType']")?.getAttribute("content");
 
-                        //uploader.upload(ev.target.id);
-                    }
-                });
+        if (nt != null && nt.length > 0) {
+            validator.prefetchNodeManager(nt);
+        }
 
-
+        const forms = document.querySelectorAll("form[name=change], form[name=create]");
+        forms.forEach((form) => {
+            // noinspection JSIgnoredPromiseFromCall
+            validator.addValidation(form);
         });
-
-}
+    });
+})();
