@@ -7706,8 +7706,7 @@ The 0 is just counter, which starts at 0 on every page.
       <required>false</required>
       <rtexprvalue>true</rtexprvalue>
       <info>
-        Changes the given constraint's `case sensitivity' (if applicable). Default it is false, unless
-        the field itself is case sensitive (its datatype has collator ':IDENTICAL', like 'owner').
+        Changes the given constraint's `case sensitivity' (if applicable). Default it is false.
       </info>
     </attribute>
     <attribute>

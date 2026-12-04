@@ -13,9 +13,6 @@ import javax.servlet.jsp.JspTagException;
 
 import org.mmbase.bridge.*;
 import org.mmbase.bridge.util.Queries;
-import org.mmbase.datatypes.DataType;
-import org.mmbase.datatypes.StringDataType;
-import org.mmbase.util.LocaleCollator;
 import org.mmbase.bridge.jsp.taglib.CloudReferrerTag;
 import org.mmbase.bridge.jsp.taglib.util.Attribute;
 import org.mmbase.storage.search.*;
@@ -96,48 +93,14 @@ public class QueryConstraintTag extends CloudReferrerTag implements QueryContain
     }
 
     public boolean getCaseSensitive() throws JspTagException {
-        return getCaseSensitive(null);
-    }
-
-    /**
-     * Without a 'casesensitive' attribute, a constraint on a field whose datatype is case sensitive
-     * (collator ':IDENTICAL', like 'owner') is case sensitive too. Such a field is stored with a
-     * binary collation, so comparing case insensitively would need LOWER(field), for which the
-     * database can't use an index. 'casesensitive="false"' still gives that.
-     */
-    protected boolean getCaseSensitive(Query query) throws JspTagException {
         String cs = caseSensitive.getString(this).toUpperCase();
-        if (cs.length() == 0) {
-            return query != null && isCaseSensitive(query, field.getString(this));
-        } else if (cs.equals("FALSE")) {
+        if (cs.length() == 0 || cs.equals("FALSE")) {
             return false;
         }  else if (cs.equals("TRUE")) {
             return true;
         } else {
             throw new JspTagException("Unknown value '" + cs + "' for casesensitive attribute");
         }
-    }
-
-    /**
-     * Whether the datatype of the given field of the query is case sensitive.
-     */
-    static boolean isCaseSensitive(Query query, String fieldName) {
-        StepField stepField = query.createStepField(fieldName);
-        if (stepField == null || stepField.getType() != Field.TYPE_STRING) {
-            return false;
-        }
-        Cloud cloud = query.getCloud();
-        String nodeManager = stepField.getStep().getTableName();
-        if (!cloud.hasNodeManager(nodeManager)) {
-            return false;
-        }
-        NodeManager nm = cloud.getNodeManager(nodeManager);
-        if (!nm.hasField(stepField.getFieldName())) {
-            return false;
-        }
-        DataType<?> dt = nm.getField(stepField.getFieldName()).getDataType();
-        return dt instanceof StringDataType &&
-            ((StringDataType) dt).getCollator().getStrength() == LocaleCollator.Strength.IDENTICAL.get();
     }
 
     private Constraint addConstraint(Query query) throws JspTagException {
@@ -177,7 +140,7 @@ public class QueryConstraintTag extends CloudReferrerTag implements QueryContain
         }
 
         Constraint newConstraint = Queries.createConstraint(query, field.getString(this), Queries.getOperator(operator.getString(this)),
-                                                            compareValue, compareValue2, getCaseSensitive(query), Queries.getDateTimePart(part.getString(this)));
+                                                            compareValue, compareValue2, getCaseSensitive(), Queries.getDateTimePart(part.getString(this)));
 
 
         QueryCompositeConstraintTag cons = findParentTag(QueryCompositeConstraintTag.class, (String) container.getValue(this), false);
