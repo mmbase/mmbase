@@ -48,12 +48,35 @@ And edit:
  - Make sure you use java 8
 
 
+ - Maven itself comes from the Maven wrapper (`./mvnw`, pinned in `.mvn/wrapper/maven-wrapper.properties`), so whatever `mvn` is installed does not matter. `build-all.sh` uses it.
+
  - Then:
 
 [source,sh,subs="attributes"]
 ----
 michiel@mitulo:({branch-version},12)~/github/mmbase/mmbase$ PROFILES=deploy ./build-all.sh deploy
 ----
+
+IMPORTANT: Maven Central allows only a limited number of publications per month (currently 7), and every upload counts, also one that Central rejects. So everything is published as *one* deployment, and it is checked before it is uploaded.
+
+`build-all.sh deploy` does:
+
+. Build the whole reactor and create the bundle, without uploading it (`-DskipUpload=true`).
+. Stop if there is more than one `central-bundle.zip`: each would be a separate publication.
+. Check the bundle with `check-central-bundle.py`: no stray `maven-metadata-local.xml` or `_remote.repositories`, a pom in every directory, signatures and checksums, parent poms in the bundle or already on Central, and url, licenses, developers and scm present (possibly via the parents).
+. Ask for confirmation. Answer `n` to stop here: nothing has been published yet.
+. Upload, as a single deployment. Components that are already on Central are left out (`ignorePublishedComponents`).
+
+In batch mode (`BATCH_MODE=true`) it only uploads with `PUBLISH=true`.
+
+So: run it once, answer `n`, and look at the result first. A bundle can also be checked by hand:
+
+[source,sh]
+----
+python3 check-central-bundle.py $(find . -path "*/target/central-publishing/central-bundle.zip")
+----
+
+If an upload is rejected anyway, fix the cause, and run `build-all.sh deploy` again. Deployments can be followed at https://central.sonatype.com/publishing/deployments.
 
 Now also create tag, and let's delete the branch, so avoid more edits.
 

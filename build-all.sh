@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
+# Builds everything in one reactor.
+#
+#   ./build-all.sh            build, make the Central bundle, check it, then ask
+#                             before uploading it as ONE deployment
+#   ./build-all.sh install    (or any other goals) just runs those goals
+#
+# Central allows only a few publications a month, so a deploy:
+#   1. builds everything and makes the bundle, without uploading (-DskipUpload)
+#   2. checks the bundle with check-central-bundle.py
+#   3. asks for confirmation (in BATCH_MODE: only if PUBLISH=true)
+#   4. uploads, as a single deployment for all modules
+# Components already on Central are left out (ignorePublishedComponents).
+
 # exit when any command fails
 set -e
 java -version
-#export MAVEN_OPTS="-Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn"
 BATCH_MODE="${BATCH_MODE:-false}"
 PROFILES="${PROFILES:-default}"
+PUBLISH="${PUBLISH:-false}"
 
-#MVN="mvn -ntp -fae -Duser.home=$HOME -Dmaven.repo.local=/Users/michiel/.m2/repository_clean"
 TARGET=deploy
 if [ ! -z "$1" ] ; then
     TARGET=$@
@@ -23,7 +35,7 @@ else
   PROFILE_ARG="${PROFILES}"
 fi
 
-export MAVEN_ARGS="--no-transfer-progress --color always -P${PROFILE_ARG}"
+export MAVEN_ARGS="--no-transfer-progress --color always -P!development,default,${PROFILE_ARG}"
 echo "MAVEN_ARGS=${MAVEN_ARGS}"
 
 if [ $BATCH_MODE = 'true' ] ; then
@@ -33,25 +45,49 @@ else
   echo interactive mode
 fi
 
-echo central username: ${CENTRAL_USERNAME}
-
 DIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
 MVN="$DIR/mvnw"
-#echo $OSSRH_PASSWORD | base64
+cd "$DIR"
 
-
-
-#cd $DIR/applications/streams && $MVN -P'deploy,!development' clean deploy
-#exit
-FAILED=""
-for d in  . maven-base maven maven/maven-mmbase-plugin core maven-base/applications applications   ; do
-    echo "========== Running with -N clean $TARGET in $d"
-    (cd $DIR/$d &&  $MVN -N clean $TARGET) || FAILED="$FAILED $d"
-done
-if [ -n "$FAILED" ]; then
-    echo "WARNING: The following directories failed:$FAILED"
+if [ "$TARGET" != "deploy" ] ; then
+  echo "============= Running clean $TARGET in $DIR"
+  $MVN -U clean $TARGET
+  exit
 fi
 
-echo "============= Now running the rest $(pwd) $DIR"
-    (cd $DIR && $MVN -U -P"!development,default,${PROFILE_ARG}" clean $TARGET)
+echo "============= 1. Building and bundling, NOT uploading"
+$MVN -U clean deploy -DskipUpload=true
 
+BUNDLES=$(find "$DIR" -path '*/target/central-publishing/central-bundle.zip' -not -path '*/node_modules/*')
+if [ -z "$BUNDLES" ] ; then
+  echo "No central-bundle.zip found; nothing to publish?"
+  exit 1
+fi
+COUNT=$(echo "$BUNDLES" | wc -l | tr -d ' ')
+echo "Bundles:"
+echo "$BUNDLES"
+if [ "$COUNT" != "1" ] ; then
+  echo "Expected exactly one bundle, found $COUNT: that would be $COUNT publications. Not uploading."
+  exit 1
+fi
+
+echo "============= 2. Checking the bundle"
+python3 -I "$DIR/check-central-bundle.py" $BUNDLES
+
+echo "============= 3. Confirm"
+if [ $BATCH_MODE = 'true' ] ; then
+  if [ "$PUBLISH" != 'true' ] ; then
+    echo "Batch mode and PUBLISH is not 'true': stopping before the upload."
+    exit 0
+  fi
+else
+  read -r -p "Upload this bundle to Central? This uses one of the monthly publications. [y/N] " answer
+  if [ "$answer" != "y" ] && [ "$answer" != "Y" ] ; then
+    echo "Not uploading."
+    exit 0
+  fi
+fi
+
+echo "============= 4. Uploading (one deployment)"
+# no 'clean': reuse the build, but the plugin needs the deploy phase to upload
+$MVN deploy -DskipTests
