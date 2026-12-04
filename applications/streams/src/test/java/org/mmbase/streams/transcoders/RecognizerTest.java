@@ -1,6 +1,6 @@
 /*
 
-This file is part of the MMBase Streams application, 
+This file is part of the MMBase Streams application,
 which is part of MMBase - an open source content management system.
     Copyright (C) 2009 André van Toly, Michiel Meeuwissen
 
@@ -21,23 +21,22 @@ along with MMBase. If not, see <http://www.gnu.org/licenses/>.
 
 package org.mmbase.streams.transcoders;
 
-import org.junit.*;
-import org.junit.runner.*;
-import org.junit.runners.*;
-import static org.junit.Assert.*;
-import static org.junit.Assume.*;
+import java.io.File;
 import java.util.*;
-import java.io.*;
-import org.mmbase.bridge.*;
-import org.mmbase.datatypes.DataType;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assume.assumeTrue;
+import org.junit.BeforeClass;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.mmbase.bridge.CloudContext;
+import org.mmbase.bridge.Node;
+import org.mmbase.bridge.mock.MockCloudContext;
 import static org.mmbase.datatypes.Constants.*;
-import org.mmbase.bridge.mock.*;
-import org.mmbase.streams.transcoders.*;
+import org.mmbase.datatypes.DataType;
 import static org.mmbase.streams.transcoders.AnalyzerUtils.*;
 import org.mmbase.util.externalprocess.ProcessException;
 import org.mmbase.util.logging.*;
-
-
 
 /**
  * @author Michiel Meeuwissen
@@ -129,7 +128,6 @@ public class RecognizerTest {
         {
             Map<String, DataType> audio = getParent();
             audio.put("bitrate", DATATYPE_INTEGER);
-            audio.put("bitrate", DATATYPE_INTEGER);
             audio.put("length", DATATYPE_INTEGER);
 
             MockCloudContext.getInstance().addNodeManager(AUDIO, audio);
@@ -142,6 +140,8 @@ public class RecognizerTest {
             video.put("bitrate", DATATYPE_INTEGER);
             video.put("channels", DATATYPE_INTEGER);
             video.put("length", DATATYPE_INTEGER);
+            video.put("fps", DATATYPE_INTEGER);
+
 
             MockCloudContext.getInstance().addNodeManager(VIDEO, video);
             MockCloudContext.getInstance().addNodeManager(VIDEOC, video);
@@ -149,8 +149,8 @@ public class RecognizerTest {
         File baseDir = new File(System.getProperty("user.dir"));
         samples = new File(baseDir, "samples");
 	if (samples.exists()) {
-	    for (File sample : samples.listFiles()) {
-		files.put(sample.getName(), sample);
+        for (File sample : samples.listFiles()) {
+            files.put(sample.getName(), sample);
 	    }
 	} else {
 	    System.err.println("No " + samples + " found, tests will not be done");
@@ -168,7 +168,7 @@ public class RecognizerTest {
 
     @Test
     public void test()  throws Exception {
-	assumeTrue(samples.exists());
+        assumeTrue(samples.exists());
 
         for (int i = 0; i < 1; i++) {
             CommandTranscoder transcoder = new FFMpegTranscoder().clone();
