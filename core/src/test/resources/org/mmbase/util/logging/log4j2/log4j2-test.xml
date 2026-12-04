@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="warn">
+  <CustomLevels>
+    <CustomLevel name="SERVICE" intLevel="450" />
+  </CustomLevels>
+  <Loggers>
+    <Logger name="org.mmbase.test.configured.service" level="service" />
+    <Logger name="org.mmbase.test.configured.debug" level="debug" />
+    <Root level="warn" />
+  </Loggers>
+</Configuration>

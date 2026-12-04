@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Example Log4j 2 configuration for MMBase. Use it by configuring in log.xml:
+
+    <class>org.mmbase.util.logging.log4j2.Log4j2Impl</class>
+    <configuration>log4j2.xml</configuration>
+
+  MMBase defines the extra level 'service' (between 'debug' and 'info').
+  log4j-api and log4j-core must be on the classpath.
+
+  @since MMBase-1.9.7
+-->
+<Configuration status="warn">
+  <CustomLevels>
+    <CustomLevel name="SERVICE" intLevel="450" />
+  </CustomLevels>
+  <Appenders>
+    <Console name="console" target="SYSTEM_OUT">
+      <PatternLayout charset="UTF-8" pattern="%d{ISO8601} %-7p %c{4} - %m%n" />
+    </Console>
+  </Appenders>
+  <Loggers>
+    <Root level="service">
+      <AppenderRef ref="console" />
+    </Root>
+  </Loggers>
+</Configuration>

@@ -1,0 +1,1 @@
+/Users/michiel/github/mmbase/mmbase/base-webapp/src/main/webapp/mmbase/mpl-1.0.jsp
