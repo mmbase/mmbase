@@ -37,3 +37,143 @@ mvn                            run mvn build (actually build-all.sh) via docker
 bash                           gives a shell on build build, which current directory mounted
 michiel@mitulo:(MMBase-1_9,9)~/github/mmbase/mmbase$
 ----
+
+== Changes since the move to GitHub
+
+There are no release notes since the move from SVN to GitHub (2019). This lists the main changes on the `MMBase-1_9` branch since then. The 1.9.7 release candidates (`MMBase-1_9_7_rc1`, `rc2`) contain part of them.
+
+=== Upcoming release: the logging configuration
+
+*MMBase now logs through Log4j 2 by default.* The default `config/log/log.xml` selects `org.mmbase.util.logging.log4j2.Log4j2Impl` with `log4j2.xml` (everything from `service` up to the console, as `log4j.xml` did). Log4j 1.2.17 is replaced by https://reload4j.qos.ch/[reload4j] (a fork of log4j 1.2 with its known vulnerabilities fixed).
+
+If your webapp has its own `WEB-INF/config/log/log4j.xml` but no `log.xml`, *that `log4j.xml` is now ignored*. Either keep using log4j 1.2 with a `log.xml` of your own:
+
+[source,xml]
+----
+<logging>
+  <class>org.mmbase.util.logging.log4j.Log4jImpl</class>
+  <configuration>log4j.xml</configuration>
+</logging>
+----
+
+or convert it to a Log4j 2 `WEB-INF/config/log/log4j2.xml`. MMBase's extra level `service` can be used in it, after declaring it:
+
+[source,xml]
+----
+<Configuration status="warn">
+  <CustomLevels>
+    <CustomLevel name="SERVICE" intLevel="450" />
+  </CustomLevels>
+  ...
+</Configuration>
+----
+
+Further:
+
+* MMBase-specific log4j 1 classes (`MMPatternLayout`, `Log4jLevel`) have no Log4j 2 counterpart. Use Log4j 2's own layouts; `%X{...}` reads MMBase's MDC.
+* `Log4j2Impl` doesn't redirect `System.err` (the `STDERR` logger of `Log4jImpl`).
+* MMBase reloads `log4j2.xml` when it changes, if its resource watching is on (`config/utils/resourcewatcher.xml`). Otherwise use Log4j 2's own `monitorInterval`.
+* base-webapp brings `log4j-api`, `log4j-core` and `reload4j`. If your webapp uses `log4j-1.2-api` instead, leave `reload4j-*.jar` out of the war: both provide `org.apache.log4j`.
+
+=== All changes
+
+[cols="1,4,1"]
+|===
+|Area |Change |Ref
+
+|Build
+|Builds with Maven on Java 8 and later; Java 5 is no longer supported. Builds run on GitHub Actions, in a https://github.com/mmbase/docker[docker image] with the tools the tests need.
+|
+
+|Build
+|Snapshots and releases are published to Maven Central (central.sonatype.com; OSSRH is end of life).
+|
+
+|Java
+|Fixes for newer Java and servlet containers: `.class` is not allowed in EL any more, explicit imports for Java 9 modules, newer Jetty for `jetty:run`, nested tags in `jsp:text`.
+|
+
+|XML
+|DTD and schema locations use https, and https system ids are resolved locally.
+|
+
+|XSLT
+|Xalan updated (a patched version). Saxon stays at 8.7: Saxon 9 doesn't work yet.
+|#38
+
+|JavaScript
+|`mmvalidation` without jQuery. JavaScript is compressed with the Closure Compiler (YUI only for CSS). jQuery updated, `live` replaced by `on`.
+|#24, #25
+
+|Proxies
+|`X-Forwarded-*` headers are taken into account for generated URLs (`mm:url`, `mm:image`) and media URLs, so MMBase works behind a proxy that terminates TLS.
+|
+
+|Caches
+|The default cache implementation is configurable (`caches.xml`); there is a non-blocking `LRUCache`, and a Caffeine-based one (the default in the example webapp). Caches can contain `null`, and are shut down properly.
+|#42
+
+|Caches
+|A cache was not invalidated when committing in a transaction.
+|#41
+
+|Transactions
+|The 'better release strategy' wasn't triggered for new nodes in a transaction.
+|#27
+
+|Locking
+|Synchronization replaced by read-write locks in several places.
+|#43, #44
+
+|File watching
+|The delays of the resource watchers are durations, configurable in `config/utils/resourcewatcher.xml`. A negative delay disables watching.
+|
+
+|Uploads
+|The total size of big uploads is reported correctly.
+|#39
+
+|Logging
+|Slow queries: one line on `org.mmbase.QUERIES`, the stack trace separately on `org.mmbase.STACK.QUERIES`, so the traces can be switched off.
+|
+
+|Logging
+|Log4j 2 support and default; reload4j instead of log4j 1.2.17. See above.
+|#61
+
+|Bots
+|`org.mmbase.servlet.BotFilter`: limits concurrent requests per client, and deep paging in listings.
+|#50
+
+|Sitemap
+|A sitemap application (`sitemap.xml`, `robots.txt`).
+|#51
+
+|Performance
+|Fewer jar lookups per request: XML factories are cached, `mm:datatype` is validated once, resource lookups are cached. `Casting.toXML` no longer synchronizes on one `DocumentBuilder`.
+|#52, #53, #54
+
+|Images
+|`IECompatibleJpeg` is off by default in the image servlet. It read every JPEG into memory to work around a bug in old Internet Explorer versions.
+|#58
+
+|Database
+|MySQL/MariaDB: no `LOWER()` for a case-insensitive comparison on a column that already has a case-insensitive collation, so an index can be used.
+|#59
+
+|Taglib
+|`mm:datatype` works in a JSP with `session="false"` when the visitor has a session.
+|#60
+
+|Email
+|`VerifyEmailProcessor` parses the 'from' address without `javax.mail`.
+|#56
+
+|Documentation
+|The documentation renders again; links point to GitHub instead of SVN.
+|#22
+
+|Dependencies
+|Many updates, among them commons-fileupload, commons-io, JUnit, JSTL, Jetty, HSQLDB and OSCache (without its JMS dependency).
+|
+|===
