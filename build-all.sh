@@ -36,7 +36,7 @@ fi
 echo central username: ${CENTRAL_USERNAME}
 
 DIR="$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )"
-MVN="mvn"
+MVN="$DIR/mvnw"
 #echo $OSSRH_PASSWORD | base64
 
 
