@@ -36,7 +36,7 @@ public class Urls extends MMObjectBuilder {
     }
 
     @Override
-    public String getGUIIndicator(String field,MMObjectNode node) {
+    public String getGUIIndicator(String field, MMObjectNode node) {
         if (field.equals("url")) {
             String url = node.getStringValue("url");
             if (url != null) {
