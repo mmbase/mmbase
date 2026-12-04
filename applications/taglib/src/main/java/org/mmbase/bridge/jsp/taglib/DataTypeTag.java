@@ -61,7 +61,8 @@ public class DataTypeTag extends CloudReferrerTag {
      * @since MMBase-1.9.4
      */
     public static DataTypeCollector getCollector(PageContext pageContext) {
-        HttpSession session = ((HttpServletRequest) pageContext.getRequest()).getSession(false);
+        // Not request.getSession(false): a page with session="false" has no session scope, even if the request has a session
+        HttpSession session = pageContext.getSession();
         int scope = session == null ? PageContext.REQUEST_SCOPE : PageContext.SESSION_SCOPE;
         DataTypeCollector collector = (DataTypeCollector) pageContext.getAttribute(KEY, scope);
         if (collector == null) {
