@@ -61,7 +61,7 @@
         <module>richtext/wiki</module>
 
         <module>rmmci</module>
-        <module>rmmci/test</module>
+        <!--<module>rmmci/test</module> as in MMBase-1_9 -->
 
         <module>jumpers</module>
         <module>xmlimporter</module>

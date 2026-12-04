@@ -193,6 +193,7 @@
       <type>war</type>
     </dependency>
 
+    <!-- not available (as in MMBase-1_9)
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-forms</artifactId>
@@ -206,6 +207,7 @@
       <version>0.1-SNAPSHOT</version>
       <classifier>tests</classifier>
     </dependency>
+    -->
 
 
     <dependency>
@@ -222,12 +224,14 @@
       <classifier>examples</classifier>
     </dependency>
 
+    <!-- not available any more (as in MMBase-1_9)
     <dependency>
       <groupId>org.mmbase.editwizards</groupId>
       <artifactId>htmlarea</artifactId>
       <version>3.0-rc1-mm19</version>
       <type>war</type>
     </dependency>
+    -->
 
 
 

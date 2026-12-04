@@ -30,7 +30,9 @@
       </activation>
       <modules>
         <module>lucene</module>
+        <!-- aselect-system is not available (as in MMBase-1_9)
         <module>aselect</module>
+        -->
         <module>poll</module>
         <module>calendar</module>
         <module>mmbob</module>

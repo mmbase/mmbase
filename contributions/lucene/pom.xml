@@ -82,9 +82,9 @@
       <version>3.1-FINAL</version>
     </dependency>
     <dependency>
-      <groupId>org.textmining</groupId>
-      <artifactId>tm-extractors</artifactId>
-      <version>1.0</version>
+      <groupId>org.dspace.dependencies</groupId>
+      <artifactId>dspace-tm-extractors</artifactId>
+      <version>1.0.1</version>
     </dependency>
 
     <!-- TODO: remove core dependency. -->

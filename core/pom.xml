@@ -99,13 +99,13 @@ See http://www.MMBase.org/license
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-utils</artifactId>
-      <version>${project.version}</version>
+      <version>${mmbase-utils.version}</version>
     </dependency>
 
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-bridge</artifactId>
-      <version>${project.version}</version>
+      <version>${mmbase-bridge.version}</version>
     </dependency>
 
 
