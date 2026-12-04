@@ -146,7 +146,7 @@
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-taglib</artifactId>
-      <version>${mmbase.version}</version>
+      <version>${mmbase-taglib.version}</version>
       <classifier>examples</classifier>
       <type>war</type>
     </dependency>
@@ -154,7 +154,7 @@
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-taglib</artifactId>
-      <version>${mmbase.version}</version>
+      <version>${mmbase-taglib.version}</version>
       <type>war</type>
     </dependency>
 
@@ -213,13 +213,13 @@
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-rmmci</artifactId>
-      <version>${mmbase.version}</version>
+      <version>${mmbase-rmmci.version}</version>
     </dependency>
 
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-rmmci</artifactId>
-      <version>${mmbase.version}</version>
+      <version>${mmbase-rmmci.version}</version>
       <type>war</type>
       <classifier>examples</classifier>
     </dependency>

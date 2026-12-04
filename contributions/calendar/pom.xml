@@ -73,7 +73,7 @@
           <dependency>
             <groupId>org.mmbase</groupId>
             <artifactId>mmbase-rmmci</artifactId>
-            <version>${project.version}</version>
+            <version>${mmbase-rmmci.version}</version>
             <classifier>client</classifier>
           </dependency>
           <dependency>
