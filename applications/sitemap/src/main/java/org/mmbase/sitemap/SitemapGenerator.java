@@ -11,6 +11,8 @@ package org.mmbase.sitemap;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -54,6 +56,7 @@ public class SitemapGenerator {
     private volatile SitemapWriter.Result current;
     private volatile boolean restored;
     private volatile long ttl = -1;
+    private volatile String configuration;
     private volatile String robots;
     private volatile long robotsExpires;
     private volatile String requestBaseUrl;
@@ -82,7 +85,33 @@ public class SitemapGenerator {
     public SitemapConfig readConfig() throws Exception {
         SitemapConfig config = new SitemapConfig(ResourceLoader.getConfigurationRoot().getDocument(configName, false, SitemapGenerator.class));
         ttl = config.ttl;
+        configuration = fingerprint(configName);
         return config;
+    }
+
+    /**
+     * A fingerprint (SHA-256) of the configuration file, or <code>null</code> if it cannot be read.
+     */
+    static String fingerprint(String configName) {
+        try (InputStream in = ResourceLoader.getConfigurationRoot().getResourceAsStream(configName)) {
+            if (in == null) {
+                return null;
+            }
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                digest.update(buf, 0, n);
+            }
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest.digest()) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            log.warn("Could not read " + configName + ": " + e.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -114,11 +143,19 @@ public class SitemapGenerator {
     }
 
     /**
-     * Whether the current sitemap is older than the configured ttl (or there is none).
+     * Whether the current sitemap is older than the configured ttl, was generated with another configuration (e.g. a
+     * different base url), or there is none.
      */
     public boolean isExpired() {
         SitemapWriter.Result r = getCurrent();
-        return r == null || (ttl >= 0 && System.currentTimeMillis() > r.generated + ttl);
+        if (r == null) {
+            return true;
+        }
+        if (configuration != null && !configuration.equals(r.configuration)) {
+            log.debug("The configuration " + configName + " changed since " + new Date(r.generated) + ", regenerating the sitemap");
+            return true;
+        }
+        return ttl >= 0 && System.currentTimeMillis() > r.generated + ttl;
     }
 
     /**
@@ -156,6 +193,7 @@ public class SitemapGenerator {
             SitemapContext context = context(config, baseUrl);
             SitemapWriter.Result result;
             try (SitemapWriter writer = new SitemapWriter(tmp, config.maxUrls, config.maxBytes, start)) {
+                writer.setConfiguration(configuration);
                 Set<String> seen = new HashSet<>();
                 Consumer<SitemapEntry> out = entry -> {
                     if (seen.add(entry.getLoc())) {

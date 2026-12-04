@@ -244,6 +244,18 @@ public class SitemapTest {
         assertEquals(3000, read.lastModified(0));
         assertEquals(new File(dir, SitemapWriter.INDEX), read.get(0));
         assertNull(SitemapWriter.Result.read(folder.newFolder()));
+        assertNull(read.configuration);
+    }
+
+    @Test
+    public void readConfiguration() throws Exception {
+        File dir = folder.newFolder();
+        try (SitemapWriter writer = new SitemapWriter(dir, 50000, SitemapConfig.MAX_BYTES, 5000)) {
+            writer.setConfiguration("abc123");
+            writer.write(new SitemapEntry("https://e.org/", null, null, null, null));
+            writer.finish("https://e.org/sitemap.xml");
+        }
+        assertEquals("abc123", SitemapWriter.Result.read(dir).configuration);
     }
 
     @Test
