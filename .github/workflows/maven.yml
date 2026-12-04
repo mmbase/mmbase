@@ -17,6 +17,14 @@ on:
         required: true
         default: false
         type: boolean
+      publishTo:
+        description: 'Where to publish (maven central has a monthly limit on the number of publications)'
+        required: true
+        default: 'central'
+        type: choice
+        options:
+          - central
+          - github
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -27,6 +35,11 @@ jobs:
     runs-on: ubuntu-latest
     container:
      image: ghcr.io/mmbase/build:9-jdk8
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+      packages: write
     env:
       MAVEN_ARGS: '--no-transfer-progress --color always'
     outputs:
@@ -56,8 +69,12 @@ jobs:
         run: ./build-all.sh
         env:
           BATCH_MODE: true
+          # on push there are no inputs, so central
+          PUBLISH_TO: ${{ inputs.publishTo || 'central' }}
+          MAVEN_SETTINGS: .github/settings.xml
           CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
           CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_SECRET_KEY_PASSPHRASE }}
       - name: Test Report
         uses: EnricoMi/publish-unit-test-result-action@v2

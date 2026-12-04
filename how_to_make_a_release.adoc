@@ -80,6 +80,32 @@ python3 check-central-bundle.py $(find . -path "*/target/central-publishing/cent
 
 If an upload is rejected anyway, fix the cause, and run `build-all.sh deploy` again. Deployments can be followed at https://central.sonatype.com/publishing/deployments.
 
+=== GitHub Packages
+
+When Central can't be used (e.g. the monthly limit is reached), publish to GitHub Packages instead:
+
+[source,sh]
+----
+PUBLISH_TO=github ./build-all.sh deploy
+----
+
+This activates the profile `publish-github` (`-Dpublish.to=github`), with a plain `deploy` to `https://maven.pkg.github.com/mmbase/mmbase`: no bundle and no limits. It needs a server `github` in `settings.xml` with a token that has `write:packages`. In GitHub Actions, run the build workflow by hand with `publishTo: github`.
+
+[cols="1,2,3"]
+|===
+|profile |active when |effect
+
+|`publish-central`
+|property `publish.to` is _not_ `github` (so also by default)
+|`central-publishing-maven-plugin`, which takes over the `deploy` phase
+
+|`publish-github`
+|`-Dpublish.to=github`
+|`distributionManagement` pointing to `https://maven.pkg.github.com/mmbase/mmbase` (server id `github`)
+|===
+
+Users of artifacts on GitHub Packages need a `<repository>` for `https://maven.pkg.github.com/mmbase/mmbase` and a server for it in their `settings.xml`, with a token that has `read:packages` (also for public packages).
+
 Now also create tag, and let's delete the branch, so avoid more edits.
 
 [source,sh,subs="attributes"]
