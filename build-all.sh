@@ -11,6 +11,10 @@
 #   3. asks for confirmation (in BATCH_MODE: only if PUBLISH=true)
 #   4. uploads, as a single deployment for all modules
 # Components already on Central are left out (ignorePublishedComponents).
+#
+# PUBLISH_TO=github publishes to GitHub Packages instead (profile publish-github),
+# with a plain 'deploy': no bundle and no publication limits. MAVEN_SETTINGS can
+# name a settings.xml with the server 'github' (e.g. .github/settings.xml in CI).
 
 # exit when any command fails
 set -e
@@ -18,6 +22,7 @@ java -version
 BATCH_MODE="${BATCH_MODE:-false}"
 PROFILES="${PROFILES:-default}"
 PUBLISH="${PUBLISH:-false}"
+PUBLISH_TO="${PUBLISH_TO:-central}"
 
 TARGET=deploy
 if [ ! -z "$1" ] ; then
@@ -35,7 +40,10 @@ else
   PROFILE_ARG="${PROFILES}"
 fi
 
-export MAVEN_ARGS="--no-transfer-progress --color always -P!development,default,${PROFILE_ARG}"
+export MAVEN_ARGS="--no-transfer-progress --color always -P!development,default,${PROFILE_ARG} -Dpublish.to=${PUBLISH_TO}"
+if [ -n "$MAVEN_SETTINGS" ] ; then
+  export MAVEN_ARGS="$MAVEN_ARGS -s $MAVEN_SETTINGS"
+fi
 echo "MAVEN_ARGS=${MAVEN_ARGS}"
 
 if [ $BATCH_MODE = 'true' ] ; then
@@ -57,6 +65,11 @@ fi
 
 VERSION=$($MVN -N -q help:evaluate -Dexpression=project.version -DforceStdout)
 echo "Version: $VERSION"
+if [ "$PUBLISH_TO" == "github" ] ; then
+  echo "============= Deploying $VERSION to GitHub Packages"
+  $MVN -U clean deploy
+  exit
+fi
 if [[ "$VERSION" == *-SNAPSHOT ]] ; then
   # Snapshots go straight to the snapshot repository: no bundle, and they
   # don't count as publications.
