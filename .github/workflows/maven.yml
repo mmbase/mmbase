@@ -21,7 +21,7 @@ jobs:
   maven:
     runs-on: ubuntu-latest
     container:
-     image: ghcr.io/mmbase/build:3
+     image: ghcr.io/mmbase/build:latest-jdk25
     env:
       MAVEN_ARGS: '--no-transfer-progress'
     steps:
