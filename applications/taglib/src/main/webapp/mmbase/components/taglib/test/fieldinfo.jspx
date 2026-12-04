@@ -76,45 +76,51 @@
 
   <div id="test7" class="test">
     <h3>7. mm:datatype</h3>
-    <mm:listnodes type="datatypes" max="1">
-      <mm:node id="test_node" />
-    </mm:listnodes>
-    <mm:notpresent referid="test_node">
-      <mm:createnode type="datatypes" id="test_node" />
-    </mm:notpresent>
+    <!-- uses the builder 'datatypes' of the MMBase tests (core/src/test/resources/org/mmbase/config/builders/tests) -->
+    <mm:hasnodemanager name="datatypes" inverse="true">
+      <p>Skipped: this test needs the builder 'datatypes' (from the MMBase tests), which is not installed.</p>
+    </mm:hasnodemanager>
+    <mm:hasnodemanager name="datatypes">
+      <mm:listnodes type="datatypes" max="1">
+        <mm:node id="test_node" />
+      </mm:listnodes>
+      <mm:notpresent referid="test_node">
+        <mm:createnode type="datatypes" id="test_node" />
+      </mm:notpresent>
 
-    <mm:datatype nodemanager="datatypes" field="enumeration" id="my_datatype"
-                 xmlns="http://www.mmbase.org/xmlns/datatypes">
-      <maxInclusive value="6" />
-    </mm:datatype>
+      <mm:datatype nodemanager="datatypes" field="enumeration" id="my_datatype"
+                   xmlns="http://www.mmbase.org/xmlns/datatypes">
+        <maxInclusive value="6" />
+      </mm:datatype>
 
-    <mm:datatype  id="my_datatype2"
-                  base="node"
-                  xmlns="http://www.mmbase.org/xmlns/datatypes">
-      <enumeration>
-        <query type="typedef" xmlns="http://www.mmbase.org/xmlns/searchquery">
-          <constraint field="number" operator="less"  value="10" />
-        </query>
-      </enumeration>
-    </mm:datatype>
+      <mm:datatype  id="my_datatype2"
+                    base="node"
+                    xmlns="http://www.mmbase.org/xmlns/datatypes">
+        <enumeration>
+          <query type="typedef" xmlns="http://www.mmbase.org/xmlns/searchquery">
+            <constraint field="number" operator="less"  value="10" />
+          </query>
+        </enumeration>
+      </mm:datatype>
 
 
-    <mm:node referid="test_node">
-      <mm:field name="number" />:
-      <mm:fieldlist fields="enumeration" id="test7_1a">
-        <p><mm:fieldinfo type="name" />:<mm:fieldinfo type="input" /></p>
-      </mm:fieldlist>
-      <mm:fieldlist fields="enumeration" id="test7_1b">
-        <p><mm:fieldinfo type="name" />:<mm:fieldinfo datatype="my_datatype" type="input" /></p>
-      </mm:fieldlist>
-      <mm:fieldlist fields="typedef" id="test7_2a">
-        <p><mm:fieldinfo type="name" />:<mm:fieldinfo type="input" /></p>
-      </mm:fieldlist>
-      <mm:fieldlist fields="typedef" id="test7_2b">
-        <p><mm:fieldinfo type="name" />:<mm:fieldinfo datatype="my_datatype2" type="input" /></p>
-      </mm:fieldlist>
+      <mm:node referid="test_node">
+        <mm:field name="number" />:
+        <mm:fieldlist fields="enumeration" id="test7_1a">
+          <p><mm:fieldinfo type="name" />:<mm:fieldinfo type="input" /></p>
+        </mm:fieldlist>
+        <mm:fieldlist fields="enumeration" id="test7_1b">
+          <p><mm:fieldinfo type="name" />:<mm:fieldinfo datatype="my_datatype" type="input" /></p>
+        </mm:fieldlist>
+        <mm:fieldlist fields="typedef" id="test7_2a">
+          <p><mm:fieldinfo type="name" />:<mm:fieldinfo type="input" /></p>
+        </mm:fieldlist>
+        <mm:fieldlist fields="typedef" id="test7_2b">
+          <p><mm:fieldinfo type="name" />:<mm:fieldinfo datatype="my_datatype2" type="input" /></p>
+        </mm:fieldlist>
 
-    </mm:node>
+      </mm:node>
+    </mm:hasnodemanager>
   </div>
   <p>
     <mm:link page="test"><a href="${_}">Back</a></mm:link>
