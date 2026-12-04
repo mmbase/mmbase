@@ -16,3 +16,21 @@ MMBase is an object relational mapping tool to build advanced flexible Java base
 
 
 
+
+# Building
+
+Parts of MMBase are in their own repositories in https://github.com/mmbase, with their own versions (set as properties in the root `pom.xml` here). Their snapshots are not necessarily on Maven Central, so build them locally first, in this order:
+
+1. [mmbase-bom](https://github.com/mmbase/mmbase-bom), [mmbase-parent](https://github.com/mmbase/mmbase-parent), [mmbase-utils](https://github.com/mmbase/mmbase-utils), [mmbase-bridge](https://github.com/mmbase/mmbase-bridge), [mmbase-maven-plugin](https://github.com/mmbase/mmbase-maven-plugin)
+2. core and resources of this repository: `./mvnw install -pl core,applications/resources -am`
+3. [mmbase-rmmci](https://github.com/mmbase/mmbase-rmmci) and [mmbase-taglib](https://github.com/mmbase/mmbase-taglib), which need those
+4. the rest of this repository: `./mvnw install`
+
+E.g. with all repositories checked out next to each other:
+
+```sh
+for r in mmbase-bom mmbase-parent mmbase-utils mmbase-bridge mmbase-maven-plugin; do (cd ../$r && ../mmbase/mvnw install) ; done
+./mvnw install -pl core,applications/resources -am
+for r in mmbase-rmmci mmbase-taglib; do (cd ../$r && ../mmbase/mvnw install) ; done
+./mvnw install
+```

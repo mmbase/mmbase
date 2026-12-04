@@ -61,8 +61,8 @@
     </dependency>
 
     <dependency>
-      <groupId>javax.media</groupId>
-      <artifactId>jai_codec</artifactId>
+      <groupId>com.sun.media</groupId>
+      <artifactId>jai-codec</artifactId>
       <version>${jai.version}</version>
       <scope>provided</scope>
     </dependency>

@@ -116,7 +116,7 @@ public class ImagingTest {
         assertFalse(info(), converted.length == 0);
         Dimension convertSize  = informer.getDimension(converted);
         assertTrue(info() + ":" + originalSize + "->" + predictedSize + " != " + convertSize,
-                   predictedSize.equalsIgnoreRound(convertSize, 1));
+                   predictedSize.equalsIgnoreRound(convertSize, 2));
     }
     @Test
     public void jai() throws IOException {

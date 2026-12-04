@@ -19,7 +19,7 @@
   </description>
 
   <properties>
-    <saxon.version>9.1.0.6</saxon.version>
+    <saxon.version>8.7</saxon.version>
   </properties>
 
 
@@ -32,12 +32,14 @@
       <scope>provided</scope>
     </dependency>
 
+    <!-- not available any more (as in MMBase-1_9)
     <dependency>
       <groupId>org.oscom</groupId>
       <artifactId>mmbase-kupu</artifactId>
       <version>1.4.16-SNAPSHOT</version>
       <type>war</type>
     </dependency>
+    -->
 
     <!--
          The XSL's need some functionality not working very well yet in the XSL processor of java.

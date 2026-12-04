@@ -103,18 +103,21 @@
       <scope>provided</scope>
     </dependency>
 
+    <!-- not available any more (as in MMBase-1_9)
     <dependency>
       <groupId>net.sf.fmj</groupId>
       <artifactId>fmj-nojmf</artifactId>
       <version>2009-04-16</version>
       <scope>provided</scope>
     </dependency>
+    -->
 
 
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
     </dependency>
+    <!-- not available (as in core, and in MMBase-1_9)
     <dependency>
       <groupId>org.mmbase.tests</groupId>
       <artifactId>mmbase-rmmci</artifactId>
@@ -122,6 +125,7 @@
       <classifier>client-skinny</classifier>
       <scope>test</scope>
     </dependency>
+    -->
     <!-- Testing on MySQL only for now -->
     <dependency>
       <groupId>mysql</groupId>

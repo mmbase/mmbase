@@ -81,12 +81,14 @@
     </plugins>
   </build>
   <dependencies>
+    <!-- TODO not available any more (as in MMBase-1_9)
     <dependency>
       <groupId>org.mmbase.jquery</groupId>
       <artifactId>jquery-ui</artifactId>
       <version>1.7.2-1</version>
       <type>war</type>
     </dependency>
+    -->
 
     <!--
     <dependency>
@@ -98,12 +100,14 @@
     -->
 
     <!-- ajax file upload is easier if you want to just upload -->
+    <!-- TODO not available any more (as in MMBase-1_9)
     <dependency>
       <groupId>org.mmbase.jquery</groupId>
       <artifactId>ajaxfileupload</artifactId>
       <version>1.0-beta1</version>
       <type>war</type>
     </dependency>
+    -->
   </dependencies>
   <repositories>
     <repository>

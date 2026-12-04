@@ -46,7 +46,7 @@
     <dependency>
       <groupId>org.mmbase</groupId>
       <artifactId>mmbase-rmmci</artifactId>
-      <version>${mmbase.version}</version>
+      <version>${mmbase-rmmci.version}</version>
       <classifier>client</classifier>
       <scope>test</scope>
     </dependency>

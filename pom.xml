@@ -23,6 +23,13 @@ Version $Id: pom.xml,v 1.8 2009/02/20 15:21:28 michiel Exp $
     <mmbase.version.number>2.0</mmbase.version.number>
     <mmbase.version.postfix>-SNAPSHOT</mmbase.version.postfix>
     <mmbase.version>${mmbase.version.number}${mmbase.version.postfix}</mmbase.version>
+    <!-- mmbase-utils and mmbase-bridge are in their own repositories (github.com/mmbase), with their own versions -->
+    <mmbase-utils.version>2.0.1-SNAPSHOT</mmbase-utils.version>
+    <mmbase-bridge.version>2.0-SNAPSHOT</mmbase-bridge.version>
+    <!-- and so are mmbase-taglib, mmbase-rmmci and mmbase-maven-plugin -->
+    <mmbase-taglib.version>2.0-SNAPSHOT</mmbase-taglib.version>
+    <mmbase-rmmci.version>2.0-SNAPSHOT</mmbase-rmmci.version>
+    <mmbase-maven-plugin.version>2.0.2-SNAPSHOT</mmbase-maven-plugin.version>
     <!-- Cannot be project.version, because then an extension of this cannot have it's own version any more -->
 
     <surefire.fork.mode>once</surefire.fork.mode>
