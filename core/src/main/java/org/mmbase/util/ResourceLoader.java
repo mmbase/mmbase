@@ -137,6 +137,17 @@ public class ResourceLoader extends ClassLoader {
     protected static final String PROTOCOL         = "mm";
 
     /**
+     * A resource name which is itself an absolute URL (like <code>https://host/x.xml</code> or
+     * <code>file:/etc/passwd</code>) would otherwise resolve to exactly that URL, outside this
+     * ResourceLoader. That is refused, unless the system property
+     * <code>mmbase.resourceloader.allowExternal</code> is <code>true</code>.
+     * @since MMBase-1.9.8
+     */
+    public static final boolean ALLOW_EXTERNAL = Boolean.getBoolean("mmbase.resourceloader.allowExternal");
+
+    private static final java.util.regex.Pattern ABSOLUTE_URL = java.util.regex.Pattern.compile("^([a-zA-Z][a-zA-Z0-9+.-]*):.*", java.util.regex.Pattern.DOTALL);
+
+    /**
      * Used for files, and servlet resources.
      */
     protected static final String RESOURCE_ROOT    = "/WEB-INF/config";
@@ -572,6 +583,26 @@ public class ResourceLoader extends ClassLoader {
     }
 
 
+    /**
+     * For names which come from configuration, never from a request: like {@link #getResource(String)}, but a name which is
+     * an absolute URL (like <code>https://host/x.xslt</code>) is used as is, also if {@link #ALLOW_EXTERNAL} is false.
+     * @since MMBase-1.9.8
+     */
+    public URL getConfiguredResource(String name) {
+        if (name != null) {
+            java.util.regex.Matcher m = ABSOLUTE_URL.matcher(name);
+            if (m.matches() && ! PROTOCOL.equalsIgnoreCase(m.group(1))) {
+                try {
+                    return new URL(name);
+                } catch (MalformedURLException mfue) {
+                    log.warn(mfue.getMessage());
+                    return null;
+                }
+            }
+        }
+        return getResource(name);
+    }
+
     @Override
     public URL getResource(String name) {
         if (name.startsWith("/")) {
@@ -606,6 +637,13 @@ public class ResourceLoader extends ClassLoader {
             } else if (name.startsWith(PROTOCOL + ":")) {
                 return newURL(name);
             } else {
+                if (! ALLOW_EXTERNAL) {
+                    java.util.regex.Matcher m = ABSOLUTE_URL.matcher(name);
+                    if (m.matches() && ! PROTOCOL.equalsIgnoreCase(m.group(1))) {
+                        log.warn("Not resolving '" + name + "': it is outside " + context + " (set -Dmmbase.resourceloader.allowExternal=true to allow)");
+                        return null;
+                    }
+                }
                 return new URL(context, name);
             }
         } catch (MalformedURLException mfue) {

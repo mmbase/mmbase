@@ -34,10 +34,10 @@ public  class XsltTransformer extends InputStreamTransformer {
 
 
     /**
-     * Sets the XSLT (as a resource in the mmbase configuration root).
+     * Sets the XSLT (as a resource in the mmbase configuration root, or an absolute URL).
      */
     public void setXslt(String x) {
-        xslt = ResourceLoader.getConfigurationRoot().getResource(x);
+        xslt = ResourceLoader.getConfigurationRoot().getConfiguredResource(x);
     }
 
     public  OutputStream transform(InputStream r, OutputStream o) {

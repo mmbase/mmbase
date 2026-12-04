@@ -38,6 +38,18 @@ public class ResourceLoaderTest {
     }
 
     /**
+     * A name which is an absolute URL must not resolve outside the resource loader
+     */
+    @Test
+    public void absoluteURLs() {
+        assertNull(ResourceLoader.getConfigurationRoot().getResource("https://example.invalid/x.xml"));
+        assertNull(ResourceLoader.getConfigurationRoot().getResource("http://example.invalid/x.xml"));
+        assertNull(ResourceLoader.getConfigurationRoot().getResource("file:/etc/passwd"));
+        assertNull(ResourceLoader.getConfigurationRoot().getChildResourceLoader("builders").getResource("https://example.invalid/x.xml"));
+        assertNull(ResourceLoader.getWebRoot().getResource("https://example.invalid/tmf2/edit/"));
+    }
+
+    /**
      * perform lookup of mmbaseroot.xml using getConfigurationroot
      */
     @Test
