@@ -386,7 +386,7 @@ public class URIResolver implements javax.xml.transform.URIResolver, SizeMeasura
     }
 
     private boolean isRemoteNotAllowed(URL u) {
-        if (u != null && ! allowRemote && isRemote(u.getProtocol())) {
+        if (u != null && ! allowRemote && ResourceLoader.isRemote(u)) {
             log.debug("Not using remote " + u);
             return true;
         }

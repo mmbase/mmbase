@@ -584,6 +584,29 @@ public class ResourceLoader extends ClassLoader {
 
 
     /**
+     * Whether the URL would be fetched from another server. URL's on http: (or https:, ftp:) are, except the ones made
+     * by ResourceLoader itself, like <code>http://localhost/node/caches.xml</code> for resources stored in the database,
+     * or <code>http://localhost/NOTFOUND/...</code>: those have their own handlers, and don't use the network.
+     * @since MMBase-1.9.8
+     */
+    public static boolean isRemote(URL u) {
+        if (u == null) {
+            return false;
+        }
+        String protocol = u.getProtocol().toLowerCase();
+        if (! (protocol.equals("http") || protocol.equals("https") || protocol.equals("ftp"))) {
+            return false;
+        }
+        try {
+            // openConnection does not connect yet
+            URLConnection connection = u.openConnection();
+            return connection.getClass().getEnclosingClass() != ResourceLoader.class;
+        } catch (IOException ioe) {
+            return true;
+        }
+    }
+
+    /**
      * For names which come from configuration, never from a request: like {@link #getResource(String)}, but a name which is
      * an absolute URL (like <code>https://host/x.xslt</code>) is used as is, also if {@link #ALLOW_EXTERNAL} is false.
      * @since MMBase-1.9.8

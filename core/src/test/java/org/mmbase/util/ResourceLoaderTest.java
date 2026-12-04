@@ -50,6 +50,30 @@ public class ResourceLoaderTest {
     }
 
     /**
+     * ResourceLoader's own http://localhost/... URLs (database nodes, not found) are not remote
+     */
+    @Test
+    public void isRemote() throws Exception {
+        ResourceLoader root = ResourceLoader.getConfigurationRoot();
+        URL node = ResourceLoaderTestAccess.nodeURL("caches.xml");
+        assertEquals("http://localhost/node/caches.xml", node.toString());
+        assertFalse(ResourceLoader.isRemote(node));
+
+        URL notFound = root.getResource("nonExisting/test.xml");
+        assertTrue(notFound.toString(), notFound.toString().startsWith("http://localhost/NOTFOUND/"));
+        assertFalse(ResourceLoader.isRemote(notFound));
+
+        assertFalse(ResourceLoader.isRemote(root.getResource("modules/mmbaseroot.xml")));
+        assertFalse(ResourceLoader.isRemote(new URL("file:/tmp/x.xml")));
+        assertFalse(ResourceLoader.isRemote(null));
+
+        // the same URL, but not made by ResourceLoader, would really use the network
+        assertTrue(ResourceLoader.isRemote(new URL("http://localhost/node/caches.xml")));
+        assertTrue(ResourceLoader.isRemote(new URL("https://example.invalid/x.xml")));
+        assertTrue(ResourceLoader.isRemote(new URL("ftp://example.invalid/x.xml")));
+    }
+
+    /**
      * perform lookup of mmbaseroot.xml using getConfigurationroot
      */
     @Test

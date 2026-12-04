@@ -147,8 +147,7 @@ public class XSLTransformer {
         if (considerDir) {
             try {
                 // a stylesheet which itself is on another server, may include or import from there.
-                String protocol = xslFile.getProtocol();
-                boolean remote = "http".equals(protocol) || "https".equals(protocol) || "ftp".equals(protocol);
+                boolean remote = org.mmbase.util.ResourceLoader.isRemote(xslFile);
                 uriResolver = new org.mmbase.util.xml.URIResolver(new URL(xslFile, "."), null, remote || org.mmbase.util.xml.URIResolver.DEFAULT_ALLOW_REMOTE);
             } catch (java.net.MalformedURLException mfe) {
                 // oddd..

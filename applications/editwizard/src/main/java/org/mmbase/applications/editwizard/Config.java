@@ -781,8 +781,7 @@ public class Config implements java.io.Serializable {
             if (u == null) {
                 return null;
             }
-            String protocol = u.getProtocol();
-            if ("http".equals(protocol) || "https".equals(protocol) || "ftp".equals(protocol)) {
+            if (ResourceLoader.isRemote(u)) {
                 log.warn("Not using remote " + u + " (from '" + path + "')");
                 return null;
             }
