@@ -19,6 +19,12 @@ import org.mmbase.module.core.MMObjectBuilder;
 import org.mmbase.core.CoreField;
 import org.mmbase.datatypes.*;
 import java.util.regex.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import javax.sql.DataSource;
+import org.mmbase.storage.StorageManagerFactory;
+import org.mmbase.storage.implementation.database.DatabaseStorageManagerFactory;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -125,7 +131,11 @@ public class MySqlSqlHandler extends BasicSqlHandler implements SqlHandler {
         String key = stepName + ":" + fieldName;
         Boolean res = useLowerCache.get(key);
         if (res == null) {
-            if (isCaseSensitive(getDataType(stepField))) {
+            Boolean columnCaseSensitive = isColumnCaseSensitive(stepField);
+            if (columnCaseSensitive != null) {
+                // what the database actually does: a case-insensitive collation needs no LOWER
+                res = columnCaseSensitive;
+            } else if (isCaseSensitive(getDataType(stepField))) {
                 res = true;
             } else {
                 MMBase mmb = MMBase.getMMBase();
@@ -138,6 +148,61 @@ public class MySqlSqlHandler extends BasicSqlHandler implements SqlHandler {
         return res;
     }
 
+
+    /**
+     * Whether the column of the given field compares case sensitively, according to its collation
+     * in information_schema. The datatype of a field may say it is case sensitive (so its column
+     * would be created with a binary collation), while its column, e.g. created before that, has
+     * a case-insensitive one. Then comparing LOWER(column) is unnecessary, and makes the database
+     * unable to use an index.
+     *
+     * @return <code>null</code> if unknown
+     */
+    protected Boolean isColumnCaseSensitive(StepField stepField) {
+        try {
+            MMBase mmb = MMBase.getMMBase();
+            StorageManagerFactory<?> factory = mmb.getStorageManagerFactory();
+            if (! (factory instanceof DatabaseStorageManagerFactory)) {
+                return null;
+            }
+            MMObjectBuilder builder = mmb.getBuilder(stepField.getStep().getTableName());
+            CoreField field = getField(stepField);
+            if (builder == null || field == null) {
+                return null;
+            }
+            String table = (String) factory.getStorageIdentifier(builder);
+            String column = (String) factory.getStorageIdentifier(field);
+            DataSource dataSource = ((DatabaseStorageManagerFactory) factory).getDataSource();
+            Connection con = dataSource.getConnection();
+            try {
+                PreparedStatement ps = con.prepareStatement(
+                    "SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?");
+                try {
+                    ps.setString(1, table);
+                    ps.setString(2, column);
+                    ResultSet rs = ps.executeQuery();
+                    try {
+                        if (rs.next()) {
+                            String collation = rs.getString(1);
+                            if (collation != null) {
+                                log.service("Collation of " + table + "." + column + ": " + collation);
+                                return ! collation.toLowerCase().endsWith("_ci");
+                            }
+                        }
+                    } finally {
+                        rs.close();
+                    }
+                } finally {
+                    ps.close();
+                }
+            } finally {
+                con.close();
+            }
+        } catch (Exception e) {
+            log.warn("Could not determine collation of " + stepField + ": " + e.getMessage());
+        }
+        return null;
+    }
 
     /**
      * @since MMBase-1.9.2
