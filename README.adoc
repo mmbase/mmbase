@@ -40,9 +40,9 @@ michiel@mitulo:(MMBase-1_9,9)~/github/mmbase/mmbase$
 
 == Changes since the move to GitHub
 
-There are no release notes since the move from SVN to GitHub (2019). This lists the main changes on the `MMBase-1_9` branch since then. The 1.9.7 release candidates (`MMBase-1_9_7_rc1`, `rc2`) contain part of them.
+There are no release notes since the move from SVN to GitHub (2019). This lists the main changes in MMBase 1.9.7 since then.
 
-=== Upcoming release: the logging configuration
+=== Logging: Log4j 2 by default
 
 *MMBase now logs through Log4j 2 by default.* The default `config/log/log.xml` selects `org.mmbase.util.logging.log4j2.Log4j2Impl` with `log4j2.xml` (everything from `service` up to the console, as `log4j.xml` did). Log4j 1.2.17 is replaced by https://reload4j.qos.ch/[reload4j] (a fork of log4j 1.2 with its known vulnerabilities fixed).
 
