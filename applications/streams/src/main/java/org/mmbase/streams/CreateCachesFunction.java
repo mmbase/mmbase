@@ -37,6 +37,8 @@ import org.mmbase.security.ActionRepository;
 import org.mmbase.datatypes.processors.*;
 import org.mmbase.util.logging.*;
 
+import java.util.*;
+
 /**
  * Triggers (re)creation of caches (streamsourcescaches) of a source node
  * (streamsources). The parameter 'all' determines whether to recreate all caches
@@ -229,6 +231,19 @@ public class CreateCachesFunction extends NodeFunction<Boolean> {
                 String label = "";
                 if (cache.getNodeManager().hasField("label")) {
                     label = cache.getStringValue("label");
+
+                    // iterate config keys in caches and find label if not yet there
+                    Iterator<Map.Entry<String,String>> it = configKeys.entrySet().iterator();
+                    while (label.equals("") && it.hasNext()) {
+                        Map.Entry<String, String> e = it.next();
+                        String config_id = e.getKey();
+                        String config_key = e.getValue();
+                        if (config_key.equals(key)) {
+                            label = jdlist.get(config_id).getLabel();
+                        }
+                    }
+
+
                 }
                 MimeType mt   = new MimeType( cache.getStringValue("mimetype") );
                 Transcoder tr = null;

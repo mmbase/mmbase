@@ -25,7 +25,6 @@
   <description>
     This is a minimalistic war containing the essentials for an MMBase web applications.  This can be used as initial
     war overlay for your own project.
-
     It will run on its own, but only if a jdbc/MMBase datasource is provided (for hsql,
     otherwise also override the mmbaseroot/database property).
   </description>

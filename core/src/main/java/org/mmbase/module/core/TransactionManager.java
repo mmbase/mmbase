@@ -31,12 +31,12 @@ public class TransactionManager {
 
 
     /**
-     * NO:   The node does not exists yet, but will be created on commit
-     * YES:  The node already existed befor the transaction started.
-     * NOLONGER: The node alreayd existed, but will be deleted by the transaction. Or, it was created and deleted in the transaction.
+     * NO:   The node does not exist yet, but will be created on commit
+     * YES:  The node already existed before the transaction started.
+     * NOLONGER: The node already existed, but will be deleted by the transaction. Or, it was created and deleted in the transaction.
      * UNDEFINED: Just a value used to indicate that the corresponding _exists field is not filled
      */
-    public static enum Exists {
+    public enum Exists {
         NO,
         YES,
         NOLONGER,
@@ -283,7 +283,7 @@ public class TransactionManager {
     }
 
 
-    private class NodeState {
+    private static class NodeState {
         public Exists exists;
         public State state;
         public boolean changed = true;
@@ -374,7 +374,7 @@ public class TransactionManager {
                 if (node.getBuilder() instanceof InsRel) {
                     NodeState state = stati.get(node.getNumber());
                     if (state.changed) {
-                            NodeState sstate = stati.get(node.getIntValue("snumber"));
+                        NodeState sstate = stati.get(node.getIntValue("snumber"));
                         if (sstate != null) sstate.changed = true;
                         NodeState dstate = stati.get(node.getIntValue("dnumber"));
                         if (dstate != null) dstate.changed = true;
@@ -387,6 +387,7 @@ public class TransactionManager {
             MMBase.getMMBase().getStorageManagerFactory().beginTransaction();
             boolean okay = false;
             try {
+                MMObjectNode.CLEAR_CHANGES.set(Boolean.FALSE);
                 // First commit all the NODES
                 for (MMObjectNode node : nodes) {
                     if (!(node.getBuilder() instanceof InsRel)) {
@@ -460,8 +461,12 @@ public class TransactionManager {
                 okay = false;
                 throw re;
             } finally {
-                if (! okay ) {
+                if (!okay) {
                     MMBase.getMMBase().getStorageManagerFactory().rollback();
+                }
+                MMObjectNode.CLEAR_CHANGES.remove();
+                for (MMObjectNode node : nodes) {
+                    node.clearChanged();
                 }
             }
         }
