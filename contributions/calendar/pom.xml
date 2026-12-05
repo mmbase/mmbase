@@ -24,14 +24,12 @@
       - You need MMBase 1.8 or higher
       - You need a servlet 2.4 compatible application server like Tomcat 5.
 
-
       then:
       - add org.mmbase:mmbase-calendar:war:2.0-SNAPSHOT to your dependencies.
       - or manually unpack the war.
       - Restart your application server
     </pre>
    <p>Browse to /mmbase/calendar for a demo.</p>
-
     ]]>
   </description>
 
