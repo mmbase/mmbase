@@ -12,6 +12,7 @@
   <name>MMBase Streams Example webapp</name>
 
   <properties>
+    <mmbase-maven-plugin.version>2.0.1</mmbase-maven-plugin.version>
     <mmbase.version>1.9-SNAPSHOT</mmbase.version>
     <netbeans.hint.deploy.server>Tomcat60</netbeans.hint.deploy.server>
   </properties>
@@ -21,8 +22,8 @@
     <plugins>
       <plugin>
         <groupId>org.mmbase.maven</groupId>
-        <artifactId>maven-mmbase-plugin</artifactId>
-        <version>1.9-SNAPSHOT</version>
+        <artifactId>mmbase-maven-plugin</artifactId>
+        <version>${mmbase-maven-plugin.version}</version>
         <executions>
           <execution>
             <id>include-default-excludes</id>
