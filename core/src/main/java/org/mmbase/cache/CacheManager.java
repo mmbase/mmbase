@@ -81,6 +81,7 @@ public class CacheManager implements CacheManagerMBean {
         if (instance == null) {
             instance = new CacheManager();
             ThreadPools.jobsExecutor.execute(new Runnable() {
+                    @Override
                     public void run() {
 
                         ObjectName on;
@@ -197,6 +198,7 @@ public class CacheManager implements CacheManagerMBean {
             log.error(t.getMessage(), t);
         }
         Runnable run = new Runnable() {
+                @Override
                 public void run() {
                     ObjectName name = getObjectName(cache, true);
                     try {
@@ -367,6 +369,7 @@ public class CacheManager implements CacheManagerMBean {
      * be changed which causes the caches to be reconfigured automaticly.
      */
     private static final ResourceWatcher configWatcher = new ResourceWatcher () {
+            @Override
             public void onChange(String resource) {
                 try {
                     org.xml.sax.InputSource is =  ResourceLoader.getConfigurationRoot().getInputSource(resource);
@@ -461,6 +464,7 @@ public class CacheManager implements CacheManagerMBean {
     /**
      * @since MMBase-1.9.1
      */
+    @Override
     public String clear(String pattern) {
         if (pattern == null) pattern = ".*";
         StringBuilder buf = new StringBuilder();
@@ -477,6 +481,7 @@ public class CacheManager implements CacheManagerMBean {
     /**
      * @since MMBase-1.9.1
      */
+    @Override
     public String enable(String pattern) {
         if (pattern == null) pattern = ".*";
         StringBuilder buf = new StringBuilder();
@@ -499,6 +504,7 @@ public class CacheManager implements CacheManagerMBean {
     /**
      * @since MMBase-1.9.1
      */
+    @Override
     public String disable(String pattern) {
         if (pattern == null) pattern = ".*";
         StringBuilder buf = new StringBuilder();
@@ -521,6 +527,7 @@ public class CacheManager implements CacheManagerMBean {
     /**
      * @since MMBase-1.9.1
      */
+    @Override
     public String readConfiguration() {
         configWatcher.onChange("caches.xml");
         return "Read " + ResourceLoader.getConfigurationRoot().getResource("caches.xml");
@@ -584,21 +591,27 @@ public class CacheManager implements CacheManagerMBean {
         public Map<K, V> getMap() {  return cache; }
         public Map<K, Integer> getCounts() {
             return new AbstractMap<K, Integer>() {
+                @Override
                 public Set<Map.Entry<K, Integer>> entrySet() {
                     return new AbstractSet<Map.Entry<K, Integer>>() {
+                        @Override
                         public int size() {
                             return cache.size();
                         }
+                        @Override
                         public Iterator<Map.Entry<K, Integer>> iterator() {
                             return new Iterator<Map.Entry<K, Integer>>() {
                                 private Iterator<K> iterator = Bean.this.getKeySet().iterator();
+                                @Override
                                 public boolean hasNext() {
                                     return iterator.hasNext();
                                 }
+                                @Override
                                 public Map.Entry<K, Integer> next() {
                                     K key = iterator.next();
                                     return new org.mmbase.util.Entry<K, Integer>(key, cache.getCount(key));
                                 }
+                                @Override
                                 public void remove() {
                                     throw new UnsupportedOperationException();
                                 }
@@ -614,6 +627,7 @@ public class CacheManager implements CacheManagerMBean {
         public int hashCode() {
             return cache.hashCode();
         }
+        @Override
         public int compareTo(Bean<?, ?> bean) {
             return getName().compareTo(bean.getName());
         }

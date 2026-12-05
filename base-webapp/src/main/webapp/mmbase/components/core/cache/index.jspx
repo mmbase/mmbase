@@ -57,8 +57,12 @@
       <mm:write referid="rs_active" jspvar="active" vartype="String" write="false">
         <mm:write referid="cache" jspvar="cache" vartype="String" write="false">
           <jsp:scriptlet>
-            QueryResultCache qrc = (QueryResultCache) CacheManager.getCache(cache);
-            qrc.getReleaseStrategy().setEnabled(active.equals("on") ? true : false);
+            CacheManager.Bean<?, ?> selectedCache = CacheManager.getBean(cache);
+            ReleaseStrategy releaseStrategy = selectedCache.getReleaseStrategy();
+            if (releaseStrategy == null) {
+                throw new IllegalArgumentException("Cache does not have a release strategy: " + cache);
+            }
+            releaseStrategy.setEnabled(active.equals("on") ? true : false);
           </jsp:scriptlet>
         </mm:write>
       </mm:write>
