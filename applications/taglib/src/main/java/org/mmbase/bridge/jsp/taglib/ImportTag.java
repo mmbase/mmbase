@@ -9,10 +9,16 @@ See http://www.MMBase.org/license
 */
 package org.mmbase.bridge.jsp.taglib;
 import org.mmbase.bridge.jsp.taglib.util.*;
+import javax.servlet.jsp.JspException;
 import javax.servlet.jsp.JspTagException;
+import javax.servlet.jsp.SkipPageException;
 import javax.servlet.jsp.PageContext;
 import javax.servlet.http.*;
 
+import org.mmbase.datatypes.DataType;
+import org.mmbase.datatypes.DataTypeCollector;
+import org.mmbase.datatypes.DataTypes;
+import org.mmbase.util.LocalizedString;
 import org.mmbase.util.transformers.CharTransformer;
 import org.mmbase.util.logging.Logger;
 import org.mmbase.util.logging.Logging;
@@ -36,6 +42,8 @@ public class ImportTag extends ContextReferrerTag {
 
     protected Attribute externid = Attribute.NULL;
     private   Attribute reset    = Attribute.NULL;
+    private   Attribute pattern  = Attribute.NULL;
+    private   Attribute datatype = Attribute.NULL;
 
     private   boolean found = false;
     private   String  useId = null;
@@ -69,6 +77,24 @@ public class ImportTag extends ContextReferrerTag {
     }
 
     /**
+     * A regular expression the imported value must match (completely). Like the HTML 'pattern' attribute, an empty value
+     * is not checked, and neither is a default from the body. See {@link #invalid}.
+     * @since MMBase-1.9.8
+     */
+    public void setPattern(String p) throws JspTagException {
+        pattern = getAttribute(p);
+    }
+
+    /**
+     * The id of a datatype the imported value must be valid for: one defined with mm:datatype on this request, or one
+     * from datatypes.xml. Empty values and defaults from the body are not checked. See {@link #invalid}.
+     * @since MMBase-1.9.8
+     */
+    public void setDatatype(String d) throws JspTagException {
+        datatype = getAttribute(d);
+    }
+
+    /**
      * From which external source
      */
 
@@ -78,7 +104,8 @@ public class ImportTag extends ContextReferrerTag {
 
 
 
-    public int doStartTag() throws JspTagException {
+    @Override
+    public int doStartTag() throws JspException {
         value = null;
         helper.setUse_Stack(false);
         helper.overrideWrite(false);
@@ -139,6 +166,7 @@ public class ImportTag extends ContextReferrerTag {
                 if (log.isDebugEnabled()) {
                     log.debug("found value for " + useId + " " + (value == null ? "" : value.getClass()) + " '" + value + "'");
                 }
+                validate(value);
             }
         }
         if (found) {
@@ -151,6 +179,75 @@ public class ImportTag extends ContextReferrerTag {
     }
 
 
+
+    /**
+     * Checks the found value against 'pattern' and 'datatype', if given. Empty values are not checked.
+     * @since MMBase-1.9.8
+     */
+    protected void validate(Object v) throws JspException {
+        if (v == null || (pattern == Attribute.NULL && datatype == Attribute.NULL)) {
+            return;
+        }
+        String regexp = pattern.getString(this);
+        java.util.regex.Pattern p = regexp.length() == 0 ? null : java.util.regex.Pattern.compile(regexp);
+        DataType<?> dt = getValidationDataType();
+        Collection<?> values = v instanceof Collection ? (Collection<?>) v : (v instanceof Object[] ? Arrays.asList((Object[]) v) : Collections.singletonList(v));
+        for (Object o : values) {
+            String s = o == null ? "" : o.toString();
+            if (s.length() == 0) {
+                continue;
+            }
+            if (p != null && ! p.matcher(s).matches()) {
+                invalid("does not match " + regexp);
+            }
+            if (dt != null) {
+                Collection<LocalizedString> errors = dt.castAndValidate(o, null, null);
+                if (! errors.isEmpty()) {
+                    invalid(LocalizedString.toStrings(errors, pageContext.getRequest().getLocale()).toString());
+                }
+            }
+        }
+    }
+
+    /**
+     * @since MMBase-1.9.8
+     */
+    protected DataType<?> getValidationDataType() throws JspTagException {
+        String name = datatype.getString(this);
+        if (name.length() == 0) {
+            return null;
+        }
+        DataTypeCollector collector = DataTypeTag.getCollector(pageContext);
+        DataType<?> dt = collector.getDataType(name);
+        if (dt == null) {
+            dt = DataTypes.getDataType(name);
+        }
+        if (dt == null) {
+            throw new JspTagException("No datatype '" + name + "'");
+        }
+        return dt;
+    }
+
+    /**
+     * The imported value is not valid. If the response is not yet committed, this responds 400 (Bad Request), so the
+     * error page for that shows, and the rest of the page is skipped. Otherwise a {@link BadRequestException}
+     * follows. The value itself is not in the message: error pages tend to show it unescaped.
+     * @since MMBase-1.9.8
+     */
+    protected void invalid(String reason) throws JspException {
+        String message = "Invalid value for '" + externid.getString(this) + "'";
+        log.debug(message + " (" + reason + ")");
+        HttpServletResponse response = (HttpServletResponse) pageContext.getResponse();
+        if (! response.isCommitted()) {
+            try {
+                response.sendError(HttpServletResponse.SC_BAD_REQUEST, message);
+            } catch (java.io.IOException ioe) {
+                throw new TaglibException(ioe);
+            }
+            throw new SkipPageException();
+        }
+        throw new BadRequestException(message);
+    }
 
     /**
      * Retrieves the value from the writer-helper, but escapes if necessary (using 'escape' attribute)
