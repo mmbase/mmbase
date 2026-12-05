@@ -7275,6 +7275,47 @@ The 0 is just counter, which starts at 0 on every page.
     </attribute>
   </tag>
   <tag>
+    <name>cache</name>
+    <extends>contextreferrer</extends>
+    <type>util</type>
+    <tagclass>org.mmbase.bridge.jsp.taglib.CacheTag</tagclass>
+    <bodycontent>JSP</bodycontent>
+    <info>
+      <p>
+        Caches its rendered body by `key', for `time' seconds. Meant for expensive pieces of pages (searches,
+        listings, related objects) which are the same for everybody, and which do not need to change at once when
+        the data changes.
+      </p>
+      <p>
+        When an entry has expired, one request renders the body again, and other requests meanwhile get the expired
+        entry. If rendering fails, the expired entry is used once more. Entries are kept in memory in the MMBase
+        cache `JspCache' (size configurable in caches.xml, visible in the cache overview), so they do not survive a
+        restart.
+      </p>
+    </info>
+    <since>MMBase-1.9.8</since>
+    <attribute>
+      <name>key</name>
+      <required>true</required>
+      <rtexprvalue>true</rtexprvalue>
+      <info>
+        Identifies the cached piece, for the whole web application. It must contain everything the body depends
+        on, like the language, the portal, and the relevant parameters.
+      </info>
+    </attribute>
+    <attribute>
+      <name>time</name>
+      <required>false</required>
+      <rtexprvalue>true</rtexprvalue>
+      <info>How long (in seconds) an entry is valid. Defaults to 3600.</info>
+    </attribute>
+    <example><![CDATA[
+<mm:cache key="media.latest.${portal}.${lang}.${offset}" time="3600">
+  <!-- expensive search and listing -->
+</mm:cache>
+]]></example>
+  </tag>
+  <tag>
     <name>escaper</name>
     <see tag="content" />
     <tagclass>org.mmbase.bridge.jsp.taglib.EscaperTag</tagclass>
