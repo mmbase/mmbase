@@ -15,7 +15,7 @@
   <description>Lucene is an apache product that can index objects. This wraps it into an mmbase module, to index MMBase queries. It provides</description>
 
   <properties>
-    <lucene.version>2.4.1</lucene.version><!-- See LUCENE-20 for why we don't update to 2.9.0 yet -->
+    <lucene.version>2.9.4</lucene.version>
   </properties>
 
   <dependencies>

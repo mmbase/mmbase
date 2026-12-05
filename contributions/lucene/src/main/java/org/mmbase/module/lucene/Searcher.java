@@ -104,7 +104,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
 
 
     protected synchronized IndexSearcher getSearcher(boolean copy) throws IOException {
-        if (copy) return  new IndexSearcher(index.getDirectoryForFullIndex());
+        if (copy) return openSearcher(index.getDirectoryForFullIndex());
         if (searcher != null && ! needsNewSearcher) {
             long now = System.currentTimeMillis();
             if (now - lastCurrentCheck > CHECK_CURRENT_INTERVAL) {
@@ -121,15 +121,30 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
             }
         }
         if (searcher != null && needsNewSearcher) {
+            // reopen only reads the segments that changed, and shares the others with the current reader
+            needsNewSearcher = false;
+            IndexReader current = searcher.getIndexReader();
+            IndexReader reopened = null;
+            try {
+                reopened = current.reopen();
+            } catch (IOException ioe) {
+                log.warn("Could not reopen " + index + ": " + ioe.getMessage() + ", opening a new reader");
+            } catch (org.apache.lucene.store.AlreadyClosedException ace) {
+                log.warn("Could not reopen " + index + ": " + ace.getMessage() + ", opening a new reader");
+            }
+            if (reopened == current) {
+                // nothing changed
+                return searcher;
+            }
             // for existing searches, leave existing searcher open for 10 seconds, then close it (searches still not finished in 10 seconds, get an IO exception)
             closingSearchers++;
             final IndexSearcher s = searcher;
-            searcher = null;
+            searcher = reopened == null ? null : new IndexSearcher(reopened);
             timer.schedule(new TimerTask() {
                     public void run() {
                         try {
                             log.debug("Shutting down a searcher for " + index);
-                            s.close();
+                            closeSearcher(s);
                         } catch (IOException ioe) {
                             log.error("Can't close index searcher: " + ioe.getMessage());
                         } finally {
@@ -140,7 +155,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
         }
         if (searcher == null) {
             try {
-                searcher = new IndexSearcher(index.getDirectory());
+                searcher = openSearcher(index.getDirectory());
                 needsNewSearcher = false;
                 return searcher;
             } catch (CorruptIndexException ci) {
@@ -153,12 +168,30 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
         }
     }
 
+    /**
+     * A searcher on a read-only reader, which needs no synchronization for deleted documents.
+     */
+    static IndexSearcher openSearcher(org.apache.lucene.store.Directory directory) throws IOException {
+        return new IndexSearcher(IndexReader.open(directory, true));
+    }
+
+    /**
+     * Closes the searcher and its reader (a searcher made from a reader doesn't close it itself).
+     */
+    static void closeSearcher(IndexSearcher s) throws IOException {
+        try {
+            s.close();
+        } finally {
+            s.getIndexReader().close();
+        }
+    }
+
     public void shutdown() {
         EventManager.getInstance().removeEventListener(this);
         if (searcher != null) {
             try {
                 log.service("Shutting down searcher for " + index.getName());
-                searcher.close();
+                closeSearcher(searcher);
                 searcher = null;
             } catch (IOException ioe) {
                 log.error("Can't close index searcher: " + ioe.getMessage());
@@ -410,7 +443,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
         } finally {
             if (copy && s != null) {
                 // a searcher on the copy is made for every call
-                try { s.close(); } catch (IOException ioe) {}
+                try { closeSearcher(s); } catch (IOException ioe) {}
             }
         }
     }

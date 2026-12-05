@@ -182,10 +182,19 @@ public class Indexer implements Comparable<Indexer> {
     }
 
     protected Directory getDirectory() throws IOException {
-        return FSDirectory.getDirectory(path);
+        return directory(new File(path));
     }
     protected Directory getDirectoryForFullIndex() throws IOException {
-        return FSDirectory.getDirectory(lucenePath + File.separator + index + ".new");
+        return directory(new File(lucenePath + File.separator + index + ".new"));
+    }
+
+    /**
+     * FSDirectory#open picks NIOFSDirectory (except on Windows), which reads with positional reads instead of
+     * synchronizing on every file. The locks stay simple lock files, as before: native locks are not reliable on NFS.
+     * @since MMBase-1.9.7
+     */
+    static Directory directory(File dir) throws IOException {
+        return FSDirectory.open(dir, new SimpleFSLockFactory(dir));
     }
 
     public String getName() {
