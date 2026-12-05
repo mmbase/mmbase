@@ -79,7 +79,7 @@ public class ImportTag extends ContextReferrerTag {
     /**
      * A regular expression the imported value must match (completely). Like the HTML 'pattern' attribute, an empty value
      * is not checked, and neither is a default from the body. See {@link #invalid}.
-     * @since MMBase-1.9
+     * @since MMBase-1.9.8
      */
     public void setPattern(String p) throws JspTagException {
         pattern = getAttribute(p);
@@ -88,7 +88,7 @@ public class ImportTag extends ContextReferrerTag {
     /**
      * The id of a datatype the imported value must be valid for: one defined with mm:datatype on this request, or one
      * from datatypes.xml. Empty values and defaults from the body are not checked. See {@link #invalid}.
-     * @since MMBase-1.9
+     * @since MMBase-1.9.8
      */
     public void setDatatype(String d) throws JspTagException {
         datatype = getAttribute(d);
@@ -182,7 +182,7 @@ public class ImportTag extends ContextReferrerTag {
 
     /**
      * Checks the found value against 'pattern' and 'datatype', if given. Empty values are not checked.
-     * @since MMBase-1.9
+     * @since MMBase-1.9.8
      */
     protected void validate(Object v) throws JspException {
         if (v == null || (pattern == Attribute.NULL && datatype == Attribute.NULL)) {
@@ -210,7 +210,7 @@ public class ImportTag extends ContextReferrerTag {
     }
 
     /**
-     * @since MMBase-1.9
+     * @since MMBase-1.9.8
      */
     protected DataType<?> getValidationDataType() throws JspTagException {
         String name = datatype.getString(this);
@@ -232,7 +232,7 @@ public class ImportTag extends ContextReferrerTag {
      * The imported value is not valid. If the response is not yet committed, this responds 400 (Bad Request), so the
      * error page for that shows, and the rest of the page is skipped. Otherwise a {@link BadRequestException}
      * follows. The value itself is not in the message: error pages tend to show it unescaped.
-     * @since MMBase-1.9
+     * @since MMBase-1.9.8
      */
     protected void invalid(String reason) throws JspException {
         String message = "Invalid value for '" + externid.getString(this) + "'";

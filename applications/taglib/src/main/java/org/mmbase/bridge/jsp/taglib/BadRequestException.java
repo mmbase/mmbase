@@ -22,7 +22,7 @@ import javax.servlet.jsp.JspTagException;
  * </pre>
  * Otherwise it is just an exception, and the generic error page (typically 500) handles it.
  *
- * @since MMBase-1.9
+ * @since MMBase-1.9.8
  */
 public class BadRequestException extends JspTagException {
 

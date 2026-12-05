@@ -4338,7 +4338,7 @@ Node of type &lt;mm:nodeinfo type="guitype" /&gt;&lt;br /&gt;
       <name>pattern</name>
       <required>false</required>
       <rtexprvalue>true</rtexprvalue>
-      <since>MMBase-1.9</since>
+      <since>MMBase-1.9.8</since>
       <info>
         <p>
           A regular expression which the imported value must match completely, e.g. `[0-9]*0' for
@@ -4357,7 +4357,7 @@ Node of type &lt;mm:nodeinfo type="guitype" /&gt;&lt;br /&gt;
       <name>datatype</name>
       <required>false</required>
       <rtexprvalue>true</rtexprvalue>
-      <since>MMBase-1.9</since>
+      <since>MMBase-1.9.8</since>
       <info>
         <p>
           The id of a datatype which the imported value must be valid for: one defined with mm:datatype
