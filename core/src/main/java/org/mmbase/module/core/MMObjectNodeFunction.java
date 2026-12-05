@@ -32,6 +32,8 @@ public abstract class MMObjectNodeFunction<R> extends NodeFunction<R> {
 
     private static final Logger log = Logging.getLoggerInstance(MMObjectNodeFunction.class);
 
+    private volatile Cloud classCloud;
+
 
     public static <Q> Function<Q> newInstance(NodeFunction<Q> function, MMObjectNode node) {
         return new MMObjectNodeInstanceFunction(function, node);
@@ -55,11 +57,34 @@ public abstract class MMObjectNodeFunction<R> extends NodeFunction<R> {
     }
 
 
-    protected static Node getNode(final MMObjectNode coreNode, final Parameters parameters) {
+    private Cloud getClassCloud() {
+        Cloud cloud = classCloud;
+        if (cloud == null) {
+            synchronized (this) {
+                cloud = classCloud;
+                if (cloud == null) {
+                    try {
+                        cloud = org.mmbase.bridge.ContextProvider.getDefaultCloudContext().getCloud("mmbase", "class", null);
+                    } catch (org.mmbase.security.SecurityException se) {
+                        // perhaps class-security is not implemented by security implementation.
+                        log.warn("" + se.getMessage());
+                        cloud = org.mmbase.bridge.ContextProvider.getDefaultCloudContext().getCloud("mmbase");
+                    }
+                    classCloud = cloud;
+                }
+            }
+        }
+        return cloud;
+    }
+
+    private static Node getNode(final MMObjectNode coreNode, final Parameters parameters, Cloud defaultCloud) {
         if (coreNode == null) throw new RuntimeException("No node argument given for (" + parameters + ")!");
         Node node = parameters.get(Parameter.NODE);
         if (node == null) {
             Cloud cloud   = parameters.get(Parameter.CLOUD);
+            if (cloud == null) {
+                cloud = defaultCloud;
+            }
             if (cloud == null) {
                 // lets try this
                 try {
@@ -112,6 +137,10 @@ public abstract class MMObjectNodeFunction<R> extends NodeFunction<R> {
         return node;
     }
 
+    protected static Node getNode(final MMObjectNode coreNode, final Parameters parameters) {
+        return getNode(coreNode, parameters, null);
+    }
+
 
     /**
      * Implements the function on a certain node. Override this method <em>or</em> it's bridge
@@ -122,7 +151,10 @@ public abstract class MMObjectNodeFunction<R> extends NodeFunction<R> {
      * XXX: made final because it does not work well if you don't implement a bridge version
      */
     protected final R getFunctionValue(final MMObjectNode coreNode, final Parameters parameters) {
-        Node node = getNode(coreNode, parameters);
+        Cloud classCloud = parameters.get(Parameter.NODE) == null && parameters.get(Parameter.CLOUD) == null
+            ? getClassCloud()
+            : null;
+        Node node = getNode(coreNode, parameters, classCloud);
         if (log.isDebugEnabled()) {
             log.debug("Now calling on " + this + " " + parameters);
         }
@@ -187,5 +219,3 @@ public abstract class MMObjectNodeFunction<R> extends NodeFunction<R> {
     }
 
 }
-
-
