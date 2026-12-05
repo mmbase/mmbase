@@ -32,7 +32,7 @@ public abstract class MMObjectNodeFunction<R> extends NodeFunction<R> {
 
     private static final Logger log = Logging.getLoggerInstance(MMObjectNodeFunction.class);
 
-    private volatile Cloud classCloud;
+        private volatile Cloud classCloud;
 
 
     public static <Q> Function<Q> newInstance(NodeFunction<Q> function, MMObjectNode node) {
