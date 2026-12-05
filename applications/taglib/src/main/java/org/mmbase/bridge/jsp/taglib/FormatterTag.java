@@ -110,23 +110,29 @@ public class FormatterTag extends CloudReferrerTag implements ParamHandler {
     /* transformer properties */
     Properties props = new Properties();
 
-    {
-        log.debug("Init of FormatterTag.");
-
-        try {
-            // not DocumentBuilderFactory.newInstance() for every tag instance: that searches all jars
-            documentBuilder = org.mmbase.util.xml.DocumentReader.newDocumentBuilder(false, false, false);
-            documentBuilderNS = org.mmbase.util.xml.DocumentReader.newDocumentBuilder(false, false, true);
-            org.xml.sax.ErrorHandler    handler = new org.mmbase.util.xml.ErrorHandler(true,
-                                                                                       org.mmbase.util.xml.ErrorHandler.FATAL_ERROR);
-            org.xml.sax.EntityResolver resolver = new org.mmbase.util.xml.EntityResolver();
-            documentBuilder.setErrorHandler(handler);
-            documentBuilder.setEntityResolver(resolver);
-            documentBuilderNS.setErrorHandler(handler);
-            documentBuilderNS.setEntityResolver(resolver);
-        }  catch (Exception e) {
-            log.error(e.getMessage(), e);
+    /**
+     * The document builder (namespace aware or not), made when first needed. Inside tag files, Jasper makes a new
+     * instance of a tag for every use, and most uses need only one of them, or none (e.g. with format="text").
+     * @since MMBase-1.9.8
+     */
+    private DocumentBuilder getDocumentBuilder(boolean ns) throws JspTagException {
+        DocumentBuilder db = ns ? documentBuilderNS : documentBuilder;
+        if (db == null) {
+            try {
+                // not DocumentBuilderFactory.newInstance() for every tag instance: that searches all jars
+                db = org.mmbase.util.xml.DocumentReader.newDocumentBuilder(false, false, ns);
+            } catch (javax.xml.parsers.ParserConfigurationException pce) {
+                throw new TaglibException(pce);
+            }
+            db.setErrorHandler(new org.mmbase.util.xml.ErrorHandler(true, org.mmbase.util.xml.ErrorHandler.FATAL_ERROR));
+            db.setEntityResolver(new org.mmbase.util.xml.EntityResolver());
+            if (ns) {
+                documentBuilderNS = db;
+            } else {
+                documentBuilder = db;
+            }
         }
+        return db;
     }
 
     /**
@@ -304,10 +310,10 @@ public class FormatterTag extends CloudReferrerTag implements ParamHandler {
         int w = getWants();
         if ((w == WANTS_DEFAULT && getFormat() < FORMAT_LIMIT_WANTXML) || w == WANTS_DOM) { // also if format is unset, that means: use xslt
             if(namespaceAware.getBoolean(this, true)) {
-                xmlGenerator = new Generator(documentBuilderNS);
+                xmlGenerator = new Generator(getDocumentBuilder(true));
                 xmlGenerator.setNamespaceAware(true);
             } else {
-                xmlGenerator = new Generator(documentBuilder);
+                xmlGenerator = new Generator(getDocumentBuilder(false));
                 xmlGenerator.setNamespaceAware(false);
             }
         } else {
@@ -354,7 +360,7 @@ public class FormatterTag extends CloudReferrerTag implements ParamHandler {
                     String encoding = org.mmbase.util.GenericResponseWrapper.getXMLEncoding(body);
                     if (encoding == null) encoding = "UTF-8"; // it _must_ be XML.
                     javax.servlet.http.HttpServletRequest request = (javax.servlet.http.HttpServletRequest)pageContext.getRequest();
-                    DocumentBuilder db =  namespaceAware.getBoolean(this, true) ? documentBuilderNS : documentBuilder;
+                    DocumentBuilder db = getDocumentBuilder(namespaceAware.getBoolean(this, true));
                     doc = db.parse(new java.io.ByteArrayInputStream(body.getBytes(encoding)),
                                    pageContext.getServletContext().getResource(request.getServletPath()).toString()
                                    );
