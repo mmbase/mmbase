@@ -48,6 +48,7 @@ public class ImportTag extends ContextReferrerTag {
     private   boolean found = false;
     private   String  useId = null;
     private   Object value = null;
+    private   boolean emptyValue = false;
 
     /**
      * The extern id it the identifier in some external source.
@@ -107,6 +108,7 @@ public class ImportTag extends ContextReferrerTag {
     @Override
     public int doStartTag() throws JspException {
         value = null;
+        emptyValue = false;
         helper.setUse_Stack(false);
         helper.overrideWrite(false);
         log.trace("dostarttag of import");
@@ -167,16 +169,16 @@ public class ImportTag extends ContextReferrerTag {
                     log.debug("found value for " + useId + " " + (value == null ? "" : value.getClass()) + " '" + value + "'");
                 }
                 if (emptyNumber(value)) {
-                    // e.g. offset= for vartype="integer": as if not there, so the default from the body is used
-                    log.debug("Empty value for numeric " + useId + ", using default");
-                    found = false;
-                    value = null;
+                    // e.g. offset= for vartype="integer": if the body gives a default, that is used (see doEndTag)
+                    emptyValue = true;
                 } else {
                     validate(value);
                 }
             }
         }
-        if (found) {
+        if (emptyValue) {
+            return EVAL_BODY_BUFFERED;
+        } else if (found) {
             return SKIP_BODY;
         } else {
             setValue(null);
@@ -189,7 +191,7 @@ public class ImportTag extends ContextReferrerTag {
 
     /**
      * Whether the value is an empty string, while the vartype is a number. Casting that is not well defined (-1, or
-     * an exception for decimal), so such a value counts as absent.
+     * an exception for decimal), so if the body gives a default value, that is used instead.
      * @since MMBase-1.9.8
      */
     protected boolean emptyNumber(Object v) {
@@ -300,6 +302,14 @@ public class ImportTag extends ContextReferrerTag {
 
 
     public int doEndTag() throws JspTagException {
+        if (emptyValue) {
+            emptyValue = false;
+            String body = bodyContent != null ? bodyContent.getString() : "";
+            if (body.length() > 0) {
+                log.debug("Empty value for numeric " + useId + ", using default '" + body + "'");
+                found = false; // so the default from the body is used below
+            }
+        }
         if (found) {
             setValue(value, WriterHelper.NOIMPLICITLIST);
             log.debug("Set value for " + (value == null ? "" : value.getClass()) + " '" + value + "'");
