@@ -320,6 +320,10 @@ public class DataTypeDefinition {
         } else if ("enumeration".equals(childTag)) {
             addEnumeration(childElement);
             return true;
+        } else if ("assertion".equals(childTag)) {
+            dataType.addAssertion(DataTypeXml.getAttribute(childElement, "test"));
+            setRestrictionData(dataType.getAssertionRestriction(), childElement);
+            return true;
         } else if ("default".equals(childTag)) {
             String value = DataTypeXml.getAttribute(childElement, "value");
             dataType.setDefaultValue(value);

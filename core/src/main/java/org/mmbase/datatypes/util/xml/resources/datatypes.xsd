@@ -109,6 +109,23 @@
         </xsd:complexType>
       </xsd:element>
 
+      <xsd:element name="assertion"  minOccurs="0" maxOccurs="unbounded">
+        <xsd:annotation>
+          <xsd:documentation>
+            Like the XSD 1.1 assertion: an XPath expression which must be true, with the value as $value,
+            e.g. '$value mod 5 = 0'. More than one assertion means all must be true.
+            Since MMBase-1.9.8.
+          </xsd:documentation>
+        </xsd:annotation>
+        <xsd:complexType>
+          <xsd:complexContent>
+            <xsd:extension base ="Restriction">
+              <xsd:attribute name="test" type="xsd:string" use="required" />
+            </xsd:extension>
+          </xsd:complexContent>
+        </xsd:complexType>
+      </xsd:element>
+
       <xsd:element name="password"  maxOccurs="1" minOccurs="0">
         <xsd:complexType>
           <xsd:attribute name="value" type="xsd:boolean" />
