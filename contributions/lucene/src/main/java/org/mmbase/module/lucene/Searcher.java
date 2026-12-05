@@ -65,6 +65,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
      */
     static final FieldSelector NODE_FIELDS = new FieldSelector() {
             private static final long serialVersionUID = 0L;
+            @Override
             public FieldSelectorResult accept(String fieldName) {
                 return "number".equals(fieldName) || "builder".equals(fieldName) || "indexId".equals(fieldName) ?
                     FieldSelectorResult.LOAD : FieldSelectorResult.LAZY_LOAD;
@@ -253,7 +254,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
         if (value != null && !value.equals("")) {
             final Results results;
             try {
-                results = new Results(value, filter, sort, analyzer, extraQuery, fields, offset, max, explain);
+                results = new Results(this, value, filter, sort, analyzer, extraQuery, fields, offset, max, explain);
             } catch (java.io.FileNotFoundException fnfe) {
                 log.warn(fnfe + " returning empty list");
                 needsNewSearcher = true;
@@ -316,7 +317,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
      * The results of one search. Only the top <code>offset + max</code> documents are collected, in one search. If there is no
      * maximum, more are collected when needed.
      */
-    protected class Results {
+    protected static class Results {
         final IndexSearcher searcher;
         final Query query;
         final Filter filter;
@@ -328,10 +329,10 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
          */
         final float scoreNorm;
 
-        Results(String value, Filter filter, Sort sort, Analyzer analyzer, Query extraQuery, String[] fields, int offset, int max, int explain) throws IOException, ParseException {
-            this.query  = getQuery(value, analyzer, extraQuery, fields);
-            this.searcher = getSearcher(false);
-            if (searcher == null) throw new IOException("No IndexSearcher found for " + Searcher.this);
+        Results(Searcher s, String value, Filter filter, Sort sort, Analyzer analyzer, Query extraQuery, String[] fields, int offset, int max, int explain) throws IOException, ParseException {
+            this.query  = s.getQuery(value, analyzer, extraQuery, fields);
+            this.searcher = s.getSearcher(false);
+            if (searcher == null) throw new IOException("No IndexSearcher found for " + s);
             this.filter = filter;
             this.sort   = sort;
             TopDocs topDocs = topDocs(searcher, query, filter, sort, max > 0 ? offset + max : offset + 100);
@@ -384,7 +385,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
         try {
             s = getSearcher(copy);
             if (s == null) throw new IOException("No IndexSearcher found for " + this);
-            if (value == null || "".equals(value)) {
+            if (value == null || value.isEmpty()) {
                 return s.getIndexReader().numDocs();
             }
             Query query = getQuery(value, analyzer, extraQuery, fields);
