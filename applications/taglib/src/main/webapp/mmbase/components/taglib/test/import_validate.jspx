@@ -1,0 +1,39 @@
+<div
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:c="http://java.sun.com/jsp/jstl/core"
+    xmlns:jsp="http://java.sun.com/JSP/Page"
+    xmlns:mm="http://www.mmbase.org/mmbase-taglib-2.0"
+    class="mm_c c_taglib b_test_import_validate ${requestScope.componentClassName}"
+    id="${requestScope.componentId}">
+  <jsp:output omit-xml-declaration="true" />
+  <h2>mm:import pattern/datatype</h2>
+  <p>
+    Since MMBase-1.9.8. Valid values give 'ok'. An invalid (non-empty) value makes the whole page respond 400 (Bad
+    Request), so that is tested with the links below.
+  </p>
+
+  <mm:import id="max">30</mm:import>
+  <mm:datatype id="multiple_of_max" base="integer">
+    <minInclusive value="0" />
+    <assertion test="$value mod ${max} = 0" /><!-- ${max} is filled in by JSP, $value is the XPath variable -->
+  </mm:datatype>
+
+  <mm:import externid="p" vartype="integer" pattern="[0-9]*0">0</mm:import>
+  <mm:import externid="d" vartype="integer" datatype="multiple_of_max">0</mm:import>
+
+  <p>p (pattern [0-9]*0): ${p}: ${p ge 0 and p mod 10 eq 0 ? 'ok' : 'NOT OK'}</p>
+  <p>d (datatype: at least 0, and a multiple of ${max}): ${d}: ${d ge 0 and d mod max eq 0 ? 'ok' : 'NOT OK'}</p>
+
+  <ul>
+    <li><a href="?p=20&amp;d=60">p=20, d=60</a>: ok</li>
+    <li><a href="?p=&amp;d=">p=, d=</a>: ok (empty values are not checked, and use the default)</li>
+    <li><a href="?p=33">p=33</a>: 400</li>
+    <li><a href="?p=abc">p=abc</a>: 400</li>
+    <li><a href="?d=10">d=10</a>: 400</li>
+    <li><a href="?d=-30">d=-30</a>: 400</li>
+    <li><a href="?d=x">d=x</a>: 400</li>
+  </ul>
+  <mm:link>
+    <a href="${_}">Without parameters</a>
+  </mm:link>
+</div>

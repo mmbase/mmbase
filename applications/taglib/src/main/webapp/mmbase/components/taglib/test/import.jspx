@@ -28,6 +28,18 @@
 
 
 
+  <h3>Empty values for numeric vartypes</h3>
+  <mm:import externid="e1" vartype="integer">0</mm:import>
+  <mm:import externid="e2" vartype="integer" />
+  <mm:import externid="e3" vartype="decimal">7</mm:import>
+  <p>e1 (integer, default 0): '${e1}': ${e1 eq 0 ? 'ok' : 'NOT OK'}</p>
+  <p>e2 (integer, no default): '${e2}': ${empty paramValues.e2 ? (empty e2 ? 'ok' : 'NOT OK') : (e2 eq -1 ? 'ok' : 'NOT OK')} (missing: empty, empty: -1)</p>
+  <p>e3 (decimal, default 7): '${e3}': ${e3 eq 7 ? 'ok' : 'NOT OK'}</p>
+  <p>
+    <a href="?e1=&amp;e2=&amp;e3=">With empty values</a>: an empty value for a numeric vartype uses the default from the
+    body, if there is one (since MMBase-1.9.8). Without a default it stays as it was (-1 for integer).
+  </p>
+
   <form enctype="multipart/form-data" method="post">
     <p><input type="file" name="a" /></p>
     <p><input type="string" name="b" value="${b}" readonly="readonly"  /></p>

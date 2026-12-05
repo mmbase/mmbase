@@ -20,6 +20,7 @@
     <li><mm:link page="test_tree"><a href="${_}">mm:tree</a></mm:link></li>
     <li><mm:link page="test_context"><a href="${_}">mm:context</a></mm:link></li>
     <li><mm:link page="test_import"><a href="${_}">mm:import</a></mm:link></li>
+    <li><mm:link page="test_import_validate"><a href="${_}">mm:import pattern/datatype</a></mm:link></li>
     <li><mm:link page="test_compare"><a href="${_}">mm:compare</a></mm:link></li>
     <li><mm:link page="test_even"><a href="${_}">mm:even/mm:odd</a></mm:link></li>
   </ol>
