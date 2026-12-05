@@ -20,8 +20,7 @@ import org.mmbase.util.logging.Logging;
 
 /**
  * Caches the rendered body by key, for <code>time</code> seconds. When an entry has expired, one request renders the
- * body again, and other requests meanwhile get the expired entry. Entries are also stored on disk (unless
- * <code>persistent="false"</code>), so they survive a restart. See {@link JspCache}.
+ * body again, and other requests meanwhile get the expired entry. See {@link JspCache}.
  *
  * @author Michiel Meeuwissen
  * @since MMBase-1.9.8
@@ -32,7 +31,6 @@ public class CacheTag extends ContextReferrerTag {
 
     private Attribute key        = Attribute.NULL;
     private Attribute time       = Attribute.NULL;
-    private Attribute persistent = Attribute.NULL;
 
     private String  usedKey;
     private boolean claimed;
@@ -44,10 +42,6 @@ public class CacheTag extends ContextReferrerTag {
 
     public void setTime(String t) throws JspTagException {
         time = getAttribute(t);
-    }
-
-    public void setPersistent(String p) throws JspTagException {
-        persistent = getAttribute(p);
     }
 
     @Override
@@ -64,7 +58,7 @@ public class CacheTag extends ContextReferrerTag {
             return EVAL_BODY_BUFFERED;
         }
         long now = System.currentTimeMillis();
-        JspCache.Entry entry = cache.getEntry(usedKey, persistent.getBoolean(this, true));
+        JspCache.Entry entry = cache.get(usedKey);
         if (entry != null) {
             if (! entry.isExpired(now)) {
                 write(entry.content);
@@ -94,7 +88,7 @@ public class CacheTag extends ContextReferrerTag {
             String content = bodyContent.getString();
             if (usedKey != null) {
                 long expires = System.currentTimeMillis() + time.getLong(this, 3600) * 1000;
-                JspCache.getInstance().putEntry(usedKey, new JspCache.Entry(content, expires), persistent.getBoolean(this, true));
+                JspCache.getInstance().put(usedKey, new JspCache.Entry(content, expires));
             }
             try {
                 bodyContent.clearBody();

@@ -7289,8 +7289,8 @@ The 0 is just counter, which starts at 0 on every page.
       <p>
         When an entry has expired, one request renders the body again, and other requests meanwhile get the expired
         entry. If rendering fails, the expired entry is used once more. Entries are kept in memory in the MMBase
-        cache `JspCache' (size configurable in caches.xml, visible in the cache overview), and also as files in
-        the directory `jspcache' of the MMBase data directory, so that they survive a restart.
+        cache `JspCache' (size configurable in caches.xml, visible in the cache overview), so they do not survive a
+        restart.
       </p>
     </info>
     <since>MMBase-1.9.8</since>
@@ -7308,12 +7308,6 @@ The 0 is just counter, which starts at 0 on every page.
       <required>false</required>
       <rtexprvalue>true</rtexprvalue>
       <info>How long (in seconds) an entry is valid. Defaults to 3600.</info>
-    </attribute>
-    <attribute>
-      <name>persistent</name>
-      <required>false</required>
-      <rtexprvalue>true</rtexprvalue>
-      <info>Whether the entry is also stored on disk, to survive restarts. Defaults to true.</info>
     </attribute>
     <example><![CDATA[
 <mm:cache key="media.latest.${portal}.${lang}.${offset}" time="3600">
