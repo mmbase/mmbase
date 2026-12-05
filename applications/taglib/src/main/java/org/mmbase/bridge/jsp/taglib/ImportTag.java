@@ -166,7 +166,14 @@ public class ImportTag extends ContextReferrerTag {
                 if (log.isDebugEnabled()) {
                     log.debug("found value for " + useId + " " + (value == null ? "" : value.getClass()) + " '" + value + "'");
                 }
-                validate(value);
+                if (emptyNumber(value)) {
+                    // e.g. offset= for vartype="integer": as if not there, so the default from the body is used
+                    log.debug("Empty value for numeric " + useId + ", using default");
+                    found = false;
+                    value = null;
+                } else {
+                    validate(value);
+                }
             }
         }
         if (found) {
@@ -179,6 +186,27 @@ public class ImportTag extends ContextReferrerTag {
     }
 
 
+
+    /**
+     * Whether the value is an empty string, while the vartype is a number. Casting that is not well defined (-1, or
+     * an exception for decimal), so such a value counts as absent.
+     * @since MMBase-1.9.8
+     */
+    protected boolean emptyNumber(Object v) {
+        if (! (v instanceof CharSequence) || ((CharSequence) v).toString().trim().length() > 0) {
+            return false;
+        }
+        switch (helper.getVartype()) {
+        case WriterHelper.TYPE_INTEGER:
+        case WriterHelper.TYPE_LONG:
+        case WriterHelper.TYPE_DOUBLE:
+        case WriterHelper.TYPE_FLOAT:
+        case WriterHelper.TYPE_DECIMAL:
+            return true;
+        default:
+            return false;
+        }
+    }
 
     /**
      * Checks the found value against 'pattern' and 'datatype', if given. Empty values are not checked.
