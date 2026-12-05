@@ -4335,6 +4335,40 @@ Node of type &lt;mm:nodeinfo type="guitype" /&gt;&lt;br /&gt;
       <see tag="context" />
     </attribute>
     <attribute>
+      <name>pattern</name>
+      <required>false</required>
+      <rtexprvalue>true</rtexprvalue>
+      <since>MMBase-1.9</since>
+      <info>
+        <p>
+          A regular expression which the imported value must match completely, e.g. `[0-9]*0' for
+          offsets which must be multiples of 10. As with the HTML `pattern' attribute, an empty value
+          is not checked, and neither is a default value from the body.
+        </p>
+        <p>
+          If the value does not match, the response is 400 (Bad Request) and the rest of the page is
+          skipped, so values which are merely other URLs for the same results (as from crawlers) do not
+          cause any work. If the response was committed already, an
+          org.mmbase.bridge.jsp.taglib.BadRequestException follows (which web.xml may map to an error page).
+        </p>
+      </info>
+    </attribute>
+    <attribute>
+      <name>datatype</name>
+      <required>false</required>
+      <rtexprvalue>true</rtexprvalue>
+      <since>MMBase-1.9</since>
+      <info>
+        <p>
+          The id of a datatype which the imported value must be valid for: one defined with mm:datatype
+          on this request, or one from datatypes.xml. E.g. a datatype with base `integer' and
+          minInclusive 0. Empty values and default values from the body are not checked.
+          An invalid value is handled like a value not matching `pattern'.
+        </p>
+      </info>
+      <see tag="datatype" />
+    </attribute>
+    <attribute>
       <name>from</name>
       <required>false</required>
       <rtexprvalue>true</rtexprvalue>
