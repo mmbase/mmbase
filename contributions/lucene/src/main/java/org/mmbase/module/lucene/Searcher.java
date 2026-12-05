@@ -53,6 +53,25 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
     private final Timer timer = new Timer();
     private int closingSearchers = 0;
 
+    /**
+     * IndexReader#isCurrent reads the index directory, so it is checked at most this often.
+     */
+    private static final long CHECK_CURRENT_INTERVAL = 5000;
+    private long lastCurrentCheck = 0;
+
+    /**
+     * When showing search results only these stored fields are needed (by {@link IndexDefinition#getNode}). Other stored fields,
+     * which may be big, are only read when asked for.
+     */
+    static final FieldSelector NODE_FIELDS = new FieldSelector() {
+            private static final long serialVersionUID = 0L;
+            @Override
+            public FieldSelectorResult accept(String fieldName) {
+                return "number".equals(fieldName) || "builder".equals(fieldName) || "indexId".equals(fieldName) ?
+                    FieldSelectorResult.LOAD : FieldSelectorResult.LAZY_LOAD;
+            }
+        };
+
     private FullIndexEvents.Status status = FullIndexEvents.Status.IDLE;
     private int intermediateSize = -1;
 
@@ -86,6 +105,21 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
 
     protected synchronized IndexSearcher getSearcher(boolean copy) throws IOException {
         if (copy) return  new IndexSearcher(index.getDirectoryForFullIndex());
+        if (searcher != null && ! needsNewSearcher) {
+            long now = System.currentTimeMillis();
+            if (now - lastCurrentCheck > CHECK_CURRENT_INTERVAL) {
+                lastCurrentCheck = now;
+                try {
+                    if (! searcher.getIndexReader().isCurrent()) {
+                        log.debug("Index reader of " + index + " is not current any more");
+                        needsNewSearcher = true;
+                    }
+                } catch (IOException ioe) {
+                    log.warn(ioe.getMessage());
+                    needsNewSearcher = true;
+                }
+            }
+        }
         if (searcher != null && needsNewSearcher) {
             // for existing searches, leave existing searcher open for 10 seconds, then close it (searches still not finished in 10 seconds, get an IO exception)
             closingSearchers++;
@@ -218,9 +252,9 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
         }
         List<AnnotatedNode> list;
         if (value != null && !value.equals("")) {
-            final Hits hits;
+            final Results results;
             try {
-                hits = getHits(value, filter, sort, analyzer, extraQuery, fields, false, explain);
+                results = new Results(this, value, filter, sort, analyzer, extraQuery, fields, offset, max, explain);
             } catch (java.io.FileNotFoundException fnfe) {
                 log.warn(fnfe + " returning empty list");
                 needsNewSearcher = true;
@@ -231,12 +265,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
                 return Collections.emptyList();
             }
             if (log.isTraceEnabled()) {
-                log.trace("hits " + hits + (hits != null ? " (" + hits.length() + " results)" : ""));
-            }
-
-            if (hits == null || hits.length() < 0) {
-                log.warn("hits null, IndexReader closed probably");
-                return Collections.emptyList();
+                log.trace("Found " + results.totalHits + " results");
             }
 
             /// lazy loading of all that stuff!
@@ -245,7 +274,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
 
                 public int size() {
                     if (size == -1) {
-                        int h = hits.length() - offset;
+                        int h = results.totalHits - offset;
                         if (h < 0) h = 0;
                         size = (max > 0 && max < h ? max : h);
                     }
@@ -254,7 +283,8 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
                 }
                 public AnnotatedNode get(int i) {
                     try {
-                        Document doc = hits.doc(i + offset);
+                        ScoreDoc scoreDoc = results.scoreDoc(i + offset);
+                        Document doc = results.searcher.doc(scoreDoc.doc, NODE_FIELDS);
                         Node node = Searcher.this.index.getNode(cloud, doc);
                         if (log.isDebugEnabled()) {
                             log.debug("Found " + doc);
@@ -264,7 +294,7 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
                         if (node != null) {
                             Searcher.this.producedNodes++;
                             AnnotatedNode anode = new AnnotatedNode(node);
-                            anode.putAnnotation("score", hits.score(i + offset));
+                            anode.putAnnotation("score", scoreDoc.score * results.scoreNorm);
                             return anode;
                         } else {
                             log.warn("Node not found, returning null.");
@@ -283,6 +313,60 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
 
     }
 
+    /**
+     * The results of one search. Only the top <code>offset + max</code> documents are collected, in one search. If there is no
+     * maximum, more are collected when needed.
+     */
+    protected static class Results {
+        final IndexSearcher searcher;
+        final Query query;
+        final Filter filter;
+        final Sort sort;
+        final int totalHits;
+        private ScoreDoc[] scoreDocs;
+        /**
+         * Scores are normalized as Lucene's (former) Hits did: if the highest score is above 1, all are divided by it.
+         */
+        final float scoreNorm;
+
+        Results(Searcher s, String value, Filter filter, Sort sort, Analyzer analyzer, Query extraQuery, String[] fields, int offset, int max, int explain) throws IOException, ParseException {
+            this.query  = s.getQuery(value, analyzer, extraQuery, fields);
+            this.searcher = s.getSearcher(false);
+            if (searcher == null) throw new IOException("No IndexSearcher found for " + s);
+            this.filter = filter;
+            this.sort   = sort;
+            TopDocs topDocs = topDocs(searcher, query, filter, sort, max > 0 ? offset + max : offset + 100);
+            this.totalHits = topDocs.totalHits;
+            this.scoreDocs = topDocs.scoreDocs;
+            float maxScore = topDocs.getMaxScore();
+            this.scoreNorm = maxScore > 1.0f ? 1.0f / maxScore : 1.0f;
+            for (int i = 0; i < explain && i < scoreDocs.length; i++) {
+                Explanation explanation =  searcher.explain(query, scoreDocs[i].doc);
+                log.info("Explanation for document found (" + i + "):" + explanation);
+            }
+        }
+
+        ScoreDoc scoreDoc(int i) throws IOException {
+            if (i >= scoreDocs.length && i < totalHits) {
+                int n = Math.min(totalHits, Math.max(2 * scoreDocs.length, i + 1));
+                scoreDocs = topDocs(searcher, query, filter, sort, n).scoreDocs;
+            }
+            if (i >= scoreDocs.length) {
+                throw new IndexOutOfBoundsException("" + i + " >= " + scoreDocs.length);
+            }
+            return scoreDocs[i];
+        }
+    }
+
+    static TopDocs topDocs(IndexSearcher searcher, Query query, Filter filter, Sort sort, int n) throws IOException {
+        if (n < 1) n = 1;
+        if (sort == null) {
+            return searcher.search(query, filter, n);
+        } else {
+            return searcher.search(query, filter, n, sort);
+        }
+    }
+
     public NodeList search(final Cloud cloud, String value, Filter filter, Sort sort,
                            Analyzer analyzer, Query extraQuery, String[] fields, final int offset, final int max, int explain) throws ParseException  {
         return new org.mmbase.bridge.util.CollectionNodeList(searchAnnotated(cloud, value, filter, sort, analyzer, extraQuery, fields, offset, max, explain), cloud);
@@ -297,37 +381,37 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
     }
 
     public int searchSize(Cloud cloud, String value, Filter filter, Analyzer analyzer, Query extraQuery, String[] fields, boolean copy) {
-        if (value == null || "".equals(value)) {
-            IndexReader reader = null;
-            try {
-                reader = IndexReader.open(copy ? index.getDirectoryForFullIndex() : index.getDirectory());
-                return reader.numDocs();
-            } catch ( FileNotFoundException nfe) {
-                if (log.isDebugEnabled()) log.debug(nfe + " returning -1");
-                return -1;
-            } catch (CorruptIndexException ci) {
-                index.addError(ci.getMessage());
-                index.repare(ci, copy);
-                log.warn(ci + " returning -1");
-                return -1;
-            } catch (IOException ioe) {
-                log.service(ioe + " returning -1");
-                return -1;
-            } finally {
-                if (reader != null) {
-                    try { reader.close(); } catch (IOException ioe) {};
-                }
-            }
-        }
+        IndexSearcher s = null;
         try {
-            Hits hits = getHits(value, filter, null, analyzer, extraQuery, fields, copy);
-            return hits.length();
+            s = getSearcher(copy);
+            if (s == null) throw new IOException("No IndexSearcher found for " + this);
+            if (value == null || value.isEmpty()) {
+                return s.getIndexReader().numDocs();
+            }
+            Query query = getQuery(value, analyzer, extraQuery, fields);
+            // only the total is needed, so collect just one document
+            return s.search(query, filter, 1).totalHits;
+        } catch (FileNotFoundException nfe) {
+            if (log.isDebugEnabled()) log.debug(nfe + " returning -1");
+            needsNewSearcher = true;
+            return -1;
+        } catch (CorruptIndexException ci) {
+            index.addError(ci.getMessage());
+            index.repare(ci, copy);
+            log.warn(ci + " returning -1");
+            return -1;
         } catch (ParseException pe) {
             log.error(pe);
             return 0;
         } catch (IOException ioe) {
-            log.error(ioe);
-            return 0;
+            log.service(ioe + " returning -1");
+            needsNewSearcher = true;
+            return -1;
+        } finally {
+            if (copy && s != null) {
+                // a searcher on the copy is made for every call
+                try { s.close(); } catch (IOException ioe) {}
+            }
         }
     }
 
@@ -355,26 +439,6 @@ public class Searcher implements NewSearcher.Listener, FullIndexEvents.Listener 
             query = booleanQuery;
         }
         return query;
-    }
-
-    protected Hits getHits(String value, Filter filter, Sort sort, Analyzer analyzer, Query extraQuery, String[] fields, boolean copy) throws IOException, ParseException {
-        return getHits(value, filter, sort, analyzer, extraQuery, fields, copy, 0);
-    }
-
-    protected Hits getHits(String value, Filter filter, Sort sort, Analyzer analyzer, Query extraQuery, String[] fields, boolean copy, int explain) throws IOException, ParseException {
-        Query query = getQuery(value, analyzer, extraQuery, fields);
-        IndexSearcher s = getSearcher(copy);
-        if (s == null) throw new IOException("No IndexSearcher found for " + this);
-        IndexReader ir = s.getIndexReader();
-        if (! ir.isCurrent()) throw new IOException("IndexReader closed for " + this);
-        Hits hits = s.search(query, filter, sort);
-        if (explain > 0 && hits.length() > 0) {
-             for (int i = 0; i< explain && i < hits.length(); i++) {
-                 Explanation explanation =  s.explain(query,hits.id(i));
-                 log.info("Explanation for document found ("+i+"):" + explanation);
-             }
-        }
-        return hits;
     }
 
     static final String QUERY_SYNTAX =
