@@ -40,61 +40,33 @@
   </c:if>
 
 
-  <!-- optionally setting attributes, is actually most conveniently done using XSLT -->
-  <mm:formatter escape="none">
-    <option><jsp:doBody /></option>
-    <mm:xslt xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
-      <xsl:template match="option">
-        <option value="${value}">
-          <c:if test="${! empty selected and (selected eq true  or selected eq 'true' or selected eq 'selected') }">
-            <xsl:attribute name="selected">${selected}</xsl:attribute>
-          </c:if>
-          <c:if test="${empty selected and value eq compare}">
-            <xsl:attribute name="selected">selected</xsl:attribute>
-          </c:if>
-          <c:if test="${empty selected and (! empty compareset) and mm:contains(compareset, value)}">
-            <xsl:attribute name="selected">selected</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty disabled}">
-            <xsl:attribute name="disabled">${disabled}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty label}">
-            <xsl:attribute name="label">${label}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty id}">
-            <xsl:attribute name="id">${id}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty title}">
-            <xsl:attribute name="title">${title}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty styleClass}">
-            <xsl:attribute name="class">${styleClass}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty style}">
-            <xsl:attribute name="style">${style}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty dir}">
-            <xsl:attribute name="dir">${dir}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty lang}">
-            <xsl:attribute name="lang">${lang}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty xmllang}">
-            <xsl:attribute name="xml:lang">${xmllang}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty tabindex}">
-            <xsl:attribute name="tabindex">${tabindex}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty onchange}">
-            <xsl:attribute name="onchange">${onchange}</xsl:attribute>
-          </c:if>
-          <c:if test="${! empty onclick}">
-            <xsl:attribute name="onclick">${onclick}</xsl:attribute>
-          </c:if>
-          <xsl:apply-templates select="*|text()" />
-        </option>
-      </xsl:template>
-    </mm:xslt>
-  </mm:formatter>
+  <!--
+      Written out directly. This used to be an XSLT transformation of the body (with mm:formatter), which made this tag
+      expensive, while it is used for every option of a select.
+  -->
+  <jsp:text>&lt;option value="</jsp:text><c:out value="${value}" /><jsp:text>"</jsp:text>
+  <c:choose>
+    <c:when test="${! empty selected}">
+      <c:if test="${selected eq true or selected eq 'true' or selected eq 'selected'}">
+        <jsp:text> selected="</jsp:text><c:out value="${selected}" /><jsp:text>"</jsp:text>
+      </c:if>
+    </c:when>
+    <c:when test="${value eq compare or ((! empty compareset) and mm:contains(compareset, value))}">
+      <jsp:text> selected="selected"</jsp:text>
+    </c:when>
+  </c:choose>
+  <c:if test="${! empty disabled}"><jsp:text> disabled="</jsp:text><c:out value="${disabled}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty label}"><jsp:text> label="</jsp:text><c:out value="${label}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty id}"><jsp:text> id="</jsp:text><c:out value="${id}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty title}"><jsp:text> title="</jsp:text><c:out value="${title}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty styleClass}"><jsp:text> class="</jsp:text><c:out value="${styleClass}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty style}"><jsp:text> style="</jsp:text><c:out value="${style}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty dir}"><jsp:text> dir="</jsp:text><c:out value="${dir}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty lang}"><jsp:text> lang="</jsp:text><c:out value="${lang}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty xmllang}"><jsp:text> xml:lang="</jsp:text><c:out value="${xmllang}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty tabindex}"><jsp:text> tabindex="</jsp:text><c:out value="${tabindex}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty onchange}"><jsp:text> onchange="</jsp:text><c:out value="${onchange}" /><jsp:text>"</jsp:text></c:if>
+  <c:if test="${! empty onclick}"><jsp:text> onclick="</jsp:text><c:out value="${onclick}" /><jsp:text>"</jsp:text></c:if>
+  <jsp:text>&gt;</jsp:text><jsp:doBody /><jsp:text>&lt;/option&gt;</jsp:text>
 
 </jsp:root>

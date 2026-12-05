@@ -198,7 +198,6 @@ public class ClassAuthentication {
                     log.debug("" + n  + "matched on " + properties);
                 }
 
-                Pattern p = n.classPattern;
                 int depth = 0;
                 for (StackTraceElement element : stack) {
                     String className = element.getClassName();
@@ -212,7 +211,7 @@ public class ClassAuthentication {
                     if (log.isTraceEnabled()) {
                         log.trace("Checking " + className);
                     }
-                    if (p.matcher(className).matches()) {
+                    if (n.matches(className)) {
                         if (log.isDebugEnabled()) {
                             log.debug("" + className + " matches! ->" + n + " " + n.getMap());
                         }
@@ -250,6 +249,14 @@ public class ClassAuthentication {
         final Map<String, String>    map;
         final int    weight;
         final int    position;
+        /**
+         * Whether a class name matches {@link #classPattern}. Every class authentication (e.g. every node function
+         * called without a cloud) checks the patterns against up to {@link #MAX_DEPTH} classes of the stack, so this
+         * is cached. The number of class names is limited.
+         */
+        private final Map<String, Boolean> matches = new java.util.concurrent.ConcurrentHashMap<String, Boolean>();
+        private static final int MAX_CACHED = 10000;
+
         Login(URL u, Pattern p , String a, Map<String, String> m, int w, int pos) {
             url = u;
             classPattern = p;
@@ -261,6 +268,21 @@ public class ClassAuthentication {
 
         public Map<String, String> getMap() {
             return map;
+        }
+
+        /**
+         * @since MMBase-1.9.8
+         */
+        boolean matches(String className) {
+            Boolean result = matches.get(className);
+            if (result == null) {
+                result = classPattern.matcher(className).matches();
+                if (matches.size() > MAX_CACHED) {
+                    matches.clear();
+                }
+                matches.put(className, result);
+            }
+            return result;
         }
         public String toString() {
             return "" + weight + ":" + classPattern.pattern() + (application.equals("class") ? "" : ": " + application) + " " + map;
