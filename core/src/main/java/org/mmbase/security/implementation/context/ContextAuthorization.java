@@ -9,23 +9,29 @@ See http://www.MMBase.org/license
 */
 package org.mmbase.security.implementation.context;
 
+import java.util.*;
+import javax.xml.xpath.XPath;
+import javax.xml.xpath.XPathConstants;
+import javax.xml.xpath.XPathExpressionException;
+import javax.xml.xpath.XPathFactory;
 import org.mmbase.bridge.Query;
 import org.mmbase.cache.Cache;
-import org.mmbase.storage.search.*;
-import java.util.*;
-
-import org.w3c.dom.*;
-import org.xml.sax.InputSource;
-
-import javax.xml.xpath.*;
-
 import org.mmbase.module.core.MMBase;
+import static org.mmbase.module.core.MMObjectBuilder.FIELD_OWNER;
 import org.mmbase.module.core.MMObjectNode;
 import org.mmbase.security.*;
-import org.mmbase.security.SecurityException; // must be imported explicity, because it is also in
-                                              // java.lang
+import org.mmbase.security.SecurityException;
+import org.mmbase.storage.search.CompositeConstraint;
+import org.mmbase.storage.search.Constraint;
+import org.mmbase.storage.search.Step;
+import org.mmbase.storage.search.StepField;
 import org.mmbase.util.logging.Logger;
 import org.mmbase.util.logging.Logging;
+import org.w3c.dom.Document;
+import org.w3c.dom.NamedNodeMap;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
 
 /**
  * Authorization based on a XML-configuration file. The XML file contains users, groups and
@@ -43,7 +49,7 @@ public class ContextAuthorization extends Authorization {
     private Document 	    document;
     private final ContextCache    cache = new ContextCache();
 
-    protected  Cache<String, AllowingContexts> allowingContextsCache
+    private final Cache<String, AllowingContexts> allowingContextsCache
         = new Cache<String, AllowingContexts>(200) { // 200 users.
         @Override
         public String getName() {
@@ -139,7 +145,7 @@ public class ContextAuthorization extends Authorization {
         }
         // don't even bother if the context was already set.
         MMObjectNode node = getMMNode(nodeNumber);
-        if (node.getStringValue("owner").equals(context)) return;
+        if (node.getStringValue(FIELD_OWNER).equals(context)) return;
 
         // check if is a valid context for us..
         Set<String> possible = getPossibleContexts(user, nodeNumber);
@@ -151,7 +157,7 @@ public class ContextAuthorization extends Authorization {
         verify(user, nodeNumber, Operation.CHANGE_CONTEXT);
 
         // well now really set it...
-        node.setValue("owner", context);
+        node.setValue(FIELD_OWNER, context);
         node.commit();
         if (log.isDebugEnabled()) {
             log.debug("changed context settings of node #"+nodeNumber+" to context: "+context+ " by user: " +user);
@@ -173,7 +179,7 @@ public class ContextAuthorization extends Authorization {
     }
 
     private void setAllContexts() throws SecurityException {
-        allContexts = new TreeSet<String>();
+        allContexts = new TreeSet<>();
         String xpath = "/contextconfig/contexts/context";
         log.trace("going to execute the query:" + xpath );
         NodeList found;
@@ -216,7 +222,7 @@ public class ContextAuthorization extends Authorization {
                 log.debug("cache hit");
                 return list;
             }
-            list = new HashSet<String>();
+            list = new HashSet<>();
         }
 
         // possible contextes are dependeding of the context they're in...
@@ -343,7 +349,7 @@ public class ContextAuthorization extends Authorization {
                 log.debug("Found " + grants.getLength() + " grants on " + operation + " for context " + context) ;
             }
 
-            Set<String> allowedGroups = new HashSet<String>();
+            Set<String> allowedGroups = new HashSet<>();
             for(int currentNode = 0; currentNode < grants.getLength(); currentNode++) {
                 Node contains = grants.item(currentNode);
                 NamedNodeMap nnm = contains.getAttributes();
@@ -357,7 +363,7 @@ public class ContextAuthorization extends Authorization {
                 }
             }
 
-            boolean allowed = userInGroups(user.getIdentifier(), allowedGroups, new HashSet<String>());
+            boolean allowed = userInGroups(user.getIdentifier(), allowedGroups, new HashSet<>());
             if (log.isDebugEnabled()) {
                 if (allowed) {
                     log.debug("operation " + operation + " was permitted for user with id " + user);
@@ -396,7 +402,7 @@ public class ContextAuthorization extends Authorization {
             }
         }
 
-        Set<String> fetchedGroups = new HashSet<String>();
+        Set<String> fetchedGroups = new HashSet<>();
         for (String groupname : groups) {
             // get the group we are researching....
             // well, since we are already exploring ourselve, no need to do it again....
@@ -545,7 +551,7 @@ public class ContextAuthorization extends Authorization {
 
     protected SortedSet<String> getDisallowingContexts(UserContext user, Operation operation) {
         if (operation != Operation.READ) throw new UnsupportedOperationException("Currently only implemented for READ");
-        SortedSet<String> set = new TreeSet<String>();
+        SortedSet<String> set = new TreeSet<>();
         for (String context : getAllContexts()) {
             if (! check(user, context, operation)) {
                 set.add(context);
@@ -577,7 +583,7 @@ public class ContextAuthorization extends Authorization {
                         contexts = disallowing;
                         inverse = true;
                     } else {
-                        contexts  = new TreeSet<String>(getAllContexts());
+                        contexts  = new TreeSet<>(getAllContexts());
                         contexts.removeAll(disallowing);
                         inverse = false;
                     }

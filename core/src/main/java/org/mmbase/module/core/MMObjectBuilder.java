@@ -685,7 +685,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
     public boolean commit(MMObjectNode node) {
         if (node.getOldBuilder() != null) {
             assert node.getNumber() > 0;
-            assert node.getIntValue("otype") > 0;
+            assert node.getIntValue(FIELD_OBJECT_TYPE) > 0;
             mmb.getStorageManager().setNodeType(node, node.getBuilder());
         }
         assert (node.getValue("number") != null) && (node.getValue("number") instanceof Integer);
@@ -701,7 +701,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
      * Actual broadcasting (and cache emptying) is initiated in the storage layer, when
      * changes are commited.
      * By default, all builders broadcast their changes, with the exception of the TypeDef builder.
-     *
+     * <p>
      * MM: Can somebody please explain _why_ typedef node changes, like e.g. creating a new node type are _not_ broadcast.
      * @since MMBase-1.8
      */
@@ -1044,8 +1044,8 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
     /**
      * Locks the node cache during the commit of a node.  This prevents the cache from gaining an
      * invalid state during the commit.
-     *
-     * Basicly the goals is to ensure that nothing is put into the cache during a commit of a node,
+     * <p>
+     * Basically the goal is to ensure that nothing is put into the cache during a commit of a node,
      * because that may be the wrong node then.
      */
     boolean safeCommit(MMObjectNode node) {
@@ -1195,7 +1195,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
      * with underscore ('_'), wich it usually does, then the field does also get a 'dbpos' (1000) as if it
      * was actually present in the builder's XML as a virtual field (this is accompanied with a log
      * message).
-     *
+     * <p>
      * Normally this is used to add 'tmp' fields like _number, _exists and _snumber which are system
      * fields which are normally invisible.
      *
@@ -1411,7 +1411,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
         if (locale == null) {
             if (field == null || "".equals(field)) {
                 rtn = getGUIIndicator(node);
-                if (rtn == GUI_INDICATOR) { // not overridden
+                if (rtn.equals(GUI_INDICATOR)) { // not overridden
                     rtn = getNodeGUIIndicator(node, pars);
                 }
             } else {
@@ -1420,7 +1420,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
         } else {
             if (field == null || "".equals(field)) {
                 rtn = getLocaleGUIIndicator(locale, node);
-                if (rtn == GUI_INDICATOR) { // not overridden
+                if (rtn.equals(GUI_INDICATOR)) { // not overridden
                     rtn = getNodeGUIIndicator(node, pars);
                 }
             } else {
@@ -1564,7 +1564,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
                 } else {
                     // may return GUI_INDICATOR
                     String rtn = otherNode.parent.getGUIIndicator(otherNode);
-                    if (rtn == GUI_INDICATOR) {
+                    if (rtn.equals(GUI_INDICATOR)) {
                         rtn = otherNode.parent.getNodeGUIIndicator(otherNode, null);
                     }
                     return rtn;
@@ -1760,7 +1760,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
     /**
      * Executes a 'function' on a MMObjectNode. The function is
      * identified by a string, and its arguments are passed by a List.
-     *
+     * <p>
      * The function 'info' should exist, and this will return a Map
      * with descriptions of the possible functions.
      *
@@ -2007,7 +2007,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
 
     /**
      * @deprecated This method will be finalized in MMBase 1.9 and removed afterwards.
-     *
+     * <p>
      * You can implement a new smart-path for your builders, with a class like {@link
      * org.mmbase.module.core.SmartPathFunction} in stead, and configure it in your builder xml as
      * the implementation for the 'smartpath' function. This makes extensions less dependent on
@@ -2491,12 +2491,12 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
      * Returns a HTML-version of a string.
      * This replaces a number of tokens with HTML sequences.
      * The default output does not match well with the new xhtml standards (ugly html), nor does it replace all tokens.
-     *
+     * <p>
      * Default replacements can be overridden by setting the builder properties in your <builder>.xml:
-     *
+     * <p>
      * html.alinea
      * html.endofline
-     *
+     * <p>
      * Example:
      * <properties>
      *   <property name="html.alinea"> &lt;br /&gt; &lt;br /&gt;</property>
@@ -2877,7 +2877,7 @@ public class MMObjectBuilder extends MMTable implements NodeEventListener, Relat
 
     /**
      * Equals must be implemented because of the list of MMObjectBuilder which is used for ancestors
-     *
+     * <p>
      * Declared the method final, because the instanceof operator is used. This is the only
      * MMObjectBuilder is frequently extended and subclasses will always break
      * the equals contract.

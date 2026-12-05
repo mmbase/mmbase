@@ -763,7 +763,7 @@ public class Config implements java.io.Serializable {
                 extraDirs.add("ew:", basedir);
                 URL rootDir = new URL(getResource(request.getServletPath()), "/"); // the directory of this jsp (list, wizard)
                 extraDirs.add("root:" , rootDir);
-                config.uriResolver = new URIResolver(jspFileDir, extraDirs);
+                config.uriResolver = new URIResolver(jspFileDir, extraDirs, false); // extraDirs partly come from the request
                 config.maxupload = getParam("maxsize", config.maxupload);
             }
         }
@@ -781,8 +781,7 @@ public class Config implements java.io.Serializable {
             if (u == null) {
                 return null;
             }
-            String protocol = u.getProtocol();
-            if ("http".equals(protocol) || "https".equals(protocol) || "ftp".equals(protocol)) {
+            if (ResourceLoader.isRemote(u)) {
                 log.warn("Not using remote " + u + " (from '" + path + "')");
                 return null;
             }
