@@ -56,6 +56,10 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
     private Collection<Restriction<?>> unmodifiableRestrictions = Collections.unmodifiableCollection(restrictions);
 
     protected RequiredRestriction requiredRestriction        = new RequiredRestriction(false);
+    /**
+     * @since MMBase-1.9.8
+     */
+    protected AssertionRestriction assertionRestriction      = new AssertionRestriction((String) null);
     protected UniqueRestriction   uniqueRestriction          = new UniqueRestriction(false);
     protected TypeRestriction     typeRestriction            = new TypeRestriction();
     protected EnumerationRestriction enumerationRestriction  = new EnumerationRestriction((LocalizedEntryListFactory<C>) null);
@@ -155,6 +159,7 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
         handlers              = (Map<String, Handler<?>>) in.readObject();
         restrictions          = (Collection<Restriction<?>>) in.readObject();
         unmodifiableRestrictions = Collections.unmodifiableCollection(restrictions);
+        assertionRestriction = null; // not written separately, which would change the stream format; see assertionRestriction()
         try {
             defaultProcessor      = (Processor) in.readObject();
         } catch (OptionalDataException ode) {
@@ -217,6 +222,7 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
     protected void cloneRestrictions(BasicDataType<C> origin) {
         enumerationRestriction = new EnumerationRestriction(origin.enumerationRestriction);
         requiredRestriction    = new RequiredRestriction(origin.requiredRestriction);
+        assertionRestriction   = new AssertionRestriction(origin.assertionRestriction());
         uniqueRestriction      = new UniqueRestriction(origin.uniqueRestriction);
     }
 
@@ -245,6 +251,7 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
         }
 
         requiredRestriction.inherit(origin.requiredRestriction);
+        assertionRestriction().inherit(origin.assertionRestriction());
         uniqueRestriction.inherit(origin.uniqueRestriction);
     }
 
@@ -611,6 +618,7 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
             errors = enumerationRestriction.validate(errors, castValue, node, field);
         }
         errors = uniqueRestriction.validate(errors, castValue, node, field);
+        errors = assertionRestriction().validate(errors, castValue, node, field);
         errors = validateCastValue(errors, castValue, value, node, field);
         return errors;
     }
@@ -622,6 +630,7 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
     public int getEnforceStrength() {
         int enforceStrength = Math.max(typeRestriction.getEnforceStrength(), requiredRestriction.getEnforceStrength());
         enforceStrength = Math.max(enforceStrength, enumerationRestriction.getEnforceStrength());
+        enforceStrength = Math.max(enforceStrength, assertionRestriction().getEnforceStrength());
         return Math.max(enforceStrength, uniqueRestriction.getEnforceStrength());
     }
 
@@ -801,6 +810,11 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
 
         addRestriction(parent, "unique",   "name,description,class,property,default,unique", uniqueRestriction);
         addRestriction(parent, "required",   "name.description,class,property,default,unique,required", requiredRestriction);
+        if (assertionRestriction().getValue() != null) {
+            Element el = addErrorDescription(getElement(parent, "assertion", "name,description,class,property,default,unique,required,(minInclusive|minExclusive),(maxInclusive|maxExclusive),precision,scale,minLength,maxLength,length,pattern,assertion"), assertionRestriction());
+            el.setAttribute("test", assertionRestriction().getValue());
+            el.setAttribute("enforce", getEnforceString(assertionRestriction().getEnforceStrength()));
+        }
         {
             Element factoryXml  = getEnumerationFactory().toXml();
             if (factoryXml != null) {
@@ -877,6 +891,58 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
      */
     public boolean isRequired() {
         return requiredRestriction.isRequired();
+    }
+
+    /**
+     * The restriction for XSD 1.1 like assertions: an XPath expression, which must be true for the value, which is
+     * available as <code>$value</code>, e.g. <code>$value mod 5 = 0</code>.
+     * @since MMBase-1.9.8
+     */
+    public DataType.Restriction<String> getAssertionRestriction() {
+        return assertionRestriction();
+    }
+
+    /**
+     * After deserialization the field is null, and the restriction is found in {@link #restrictions} (only then complete).
+     */
+    protected AssertionRestriction assertionRestriction() {
+        if (assertionRestriction == null) {
+            for (Restriction<?> r : restrictions) {
+                if (r instanceof BasicDataType.AssertionRestriction) {
+                    assertionRestriction = (AssertionRestriction) r;
+                }
+            }
+            if (assertionRestriction == null) {
+                assertionRestriction = new AssertionRestriction((String) null);
+            }
+        }
+        return assertionRestriction;
+    }
+
+    /**
+     * Adds an assertion (see {@link #getAssertionRestriction}). If there is one already, both must be true.
+     * @since MMBase-1.9.8
+     */
+    public void addAssertion(String test) {
+        String current = assertionRestriction().getValue();
+        assertionRestriction().setValue(current == null || current.length() == 0 ? test : "(" + current + ") and (" + test + ")");
+    }
+
+    private static final javax.xml.xpath.XPathFactory XPATH_FACTORY = javax.xml.xpath.XPathFactory.newInstance();
+
+    /**
+     * Evaluates an XPath expression, with the variable <code>$value</code> bound to the given value. Numbers are bound as
+     * numbers, booleans as booleans, anything else as a string.
+     * @since MMBase-1.9.8
+     */
+    static boolean evaluateAssertion(String test, Object v) throws javax.xml.xpath.XPathExpressionException {
+        final Object bound = v instanceof Number ? Double.valueOf(((Number) v).doubleValue()) : (v instanceof Boolean ? v : Casting.toString(v));
+        javax.xml.xpath.XPath xpath;
+        synchronized (XPATH_FACTORY) { // factories are not thread safe
+            xpath = XPATH_FACTORY.newXPath();
+        }
+        xpath.setXPathVariableResolver(name -> "value".equals(name.getLocalPart()) && "".equals(name.getNamespaceURI()) ? bound : null);
+        return (Boolean) xpath.evaluate(test, (Object) null, javax.xml.xpath.XPathConstants.BOOLEAN);
     }
 
     /**
@@ -1394,6 +1460,46 @@ public class BasicDataType<C> extends AbstractDescriptor implements DataType<C>,
             return v != null;
         }
 
+    }
+
+    // ASSERTION
+    /**
+     * Like an XSD 1.1 &lt;xs:assertion test="$value mod 5 = 0" /&gt;. The expression is XPath, as supported by the
+     * javax.xml.xpath implementation (the JDK's one is XPath 1.0).
+     * @since MMBase-1.9.8
+     */
+    protected class AssertionRestriction extends AbstractRestriction<String> {
+        private static final long serialVersionUID = 1L;
+
+        AssertionRestriction(AssertionRestriction source) {
+            super(source);
+        }
+
+        AssertionRestriction(String test) {
+            super("assertion", test);
+        }
+
+        @Override
+        public LocalizedString getErrorDescription() {
+            if (errorDescription == null) {
+                // not dependent on the base type
+                errorDescription = new LocalizedString("assertion.error");
+                errorDescription.setBundle(getErrorDescriptionBundle());
+            }
+            return errorDescription;
+        }
+
+        protected boolean simpleValid(Object v, Node node, Field field) {
+            if (value == null || value.length() == 0 || v == null) {
+                return true;
+            }
+            try {
+                return evaluateAssertion(value, v);
+            } catch (javax.xml.xpath.XPathExpressionException e) {
+                log.warn("Assertion '" + value + "': " + e.getMessage());
+                return false;
+            }
+        }
     }
 
     // UNIQUE
