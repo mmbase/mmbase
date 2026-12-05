@@ -191,6 +191,55 @@ public class BotFilterTest {
         assertEquals("1:2:3:4::/64", BotFilter.clientKey("1:2:3:4:5:6:7:8:9:10"));
     }
 
+    @Test
+    public void networkKey() {
+        assertEquals("43.173.172.0/24", BotFilter.networkKey("43.173.172.69"));
+        assertEquals("2001:db8:0::/48", BotFilter.networkKey("2001:db8:0:1::abcd"));
+        assertEquals("2001:db8:5::/48", BotFilter.networkKey("2001:DB8:0005:0001:ffff:1:2:3"));
+    }
+
+    @Test
+    public void networkRateLimit() throws Exception {
+        // every address stays below its own limit, but together they exceed the network's
+        BotFilter filter = filter("burst", "20", "networkBurst", "30");
+        Map<Integer, Integer> result = new TreeMap<>();
+        for (int i = 0; i < 50; i++) {
+            result.merge(run(filter, request("43.173.172." + (i % 10), null, BROWSER, "/page/" + i, false), 0), 1, Integer::sum);
+        }
+        Map<Integer, Integer> expected = new TreeMap<>();
+        expected.put(200, 30);
+        expected.put(429, 20);
+        assertEquals(expected, result);
+        // another network is not affected
+        assertEquals(200, run(filter, request("43.173.173.1", null, BROWSER, "/", false), 0));
+        // and the limit can be disabled
+        BotFilter disabled = filter("burst", "20", "networkBurst", "30", "maxConcurrentPerNetwork", "0");
+        for (int i = 0; i < 50; i++) {
+            assertEquals(200, run(disabled, request("43.173.172." + (i % 10), null, BROWSER, "/page/" + i, false), 0));
+        }
+    }
+
+    @Test
+    public void concurrencyPerNetwork() throws Exception {
+        BotFilter filter = filter("maxConcurrentPerClient", "2", "maxConcurrentPerNetwork", "3", "maxConcurrent", "20");
+        ExecutorService executor = Executors.newFixedThreadPool(6);
+        try {
+            List<Future<Integer>> futures = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                final String ip = "43.135.107." + i;
+                futures.add(executor.submit(() -> run(filter, request(ip, null, BROWSER, "/", false), 500)));
+            }
+            Map<Integer, Integer> expected = new TreeMap<>();
+            expected.put(200, 3);
+            expected.put(429, 3);
+            assertEquals(expected, statuses(futures));
+            // all slots are released again
+            assertEquals(200, run(filter, request("43.135.107.1", null, BROWSER, "/", false), 0));
+        } finally {
+            executor.shutdown();
+        }
+    }
+
     /**
      * @return status, Set-Cookie header, body
      */

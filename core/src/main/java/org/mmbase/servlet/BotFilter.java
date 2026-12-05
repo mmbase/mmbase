@@ -46,7 +46,10 @@ import org.mmbase.util.logging.Logging;
  *     </ul>
  *   </li>
  *   <li>A token bucket per client (IPv4 address, or IPv6 /64) limits the page rate: 429.</li>
- *   <li>A per client limit on concurrent page requests: 429.</li>
+ *   <li>A second, more generous, token bucket per network (IPv4 /24, or IPv6 /48) does the same for
+ *       scrapers that spread their requests over many addresses of the same (cloud) network, each of
+ *       which stays below the per client limits: 429.</li>
+ *   <li>A per client and a per network limit on concurrent page requests: 429.</li>
  *   <li>A global limit on concurrent page requests. Clients that present a session cookie may
  *       wait for a slot for a while; clients without one (bots, mostly) wait only briefly: 503.</li>
  * </ol>
@@ -54,7 +57,9 @@ import org.mmbase.util.logging.Logging;
  * never come back to them, and restores the normal timeout once a client does present the cookie.
  *
  * Init-params (defaults between brackets): <code>enabled</code> (true), <code>pagesPerMinute</code> (60),
- * <code>burst</code> (20), <code>maxConcurrentPerClient</code> (4), <code>maxConcurrent</code> (40; keep
+ * <code>burst</code> (20), <code>maxConcurrentPerClient</code> (4), <code>networkPagesPerMinute</code> (240),
+ * <code>networkBurst</code> (60), <code>maxConcurrentPerNetwork</code> (12; 0 disables the network limits),
+ * <code>maxConcurrent</code> (40; keep
  * well below the container's thread count), <code>sessionWaitMillis</code> (15000),
  * <code>anonymousWaitMillis</code> (1000), <code>newSessionTimeout</code> (120 s),
  * <code>sessionTimeout</code> (1800 s), <code>sessionCookieName</code> (JSESSIONID), and the regular
@@ -99,6 +104,9 @@ public class BotFilter implements Filter {
     private double ratePerSecond;
     private double burst;
     private int maxConcurrentPerClient;
+    private double networkRatePerSecond;
+    private double networkBurst;
+    private int maxConcurrentPerNetwork;
     private int maxConcurrent;
     private long sessionWaitMillis;
     private long anonymousWaitMillis;
@@ -108,6 +116,7 @@ public class BotFilter implements Filter {
 
     private Semaphore global;
     private final Map<String, Client> clients = new ConcurrentHashMap<>();
+    private final Map<String, Client> networks = new ConcurrentHashMap<>();
     private final AtomicLong lastCleanup = new AtomicLong(System.currentTimeMillis());
 
     private final AtomicLong blocked = new AtomicLong();
@@ -151,6 +160,9 @@ public class BotFilter implements Filter {
         ratePerSecond = number(config, "pagesPerMinute", 60) / 60d;
         burst = number(config, "burst", 20);
         maxConcurrentPerClient = (int) number(config, "maxConcurrentPerClient", 4);
+        networkRatePerSecond = number(config, "networkPagesPerMinute", 240) / 60d;
+        networkBurst = number(config, "networkBurst", 60);
+        maxConcurrentPerNetwork = (int) number(config, "maxConcurrentPerNetwork", 12);
         maxConcurrent = (int) number(config, "maxConcurrent", 40);
         sessionWaitMillis = (long) number(config, "sessionWaitMillis", 15000);
         anonymousWaitMillis = (long) number(config, "anonymousWaitMillis", 1000);
@@ -164,7 +176,9 @@ public class BotFilter implements Filter {
         challengeCookieName = param(config, "challengeCookieName", challengeCookieName);
         global = new Semaphore(maxConcurrent, true);
         log.info("BotFilter enabled=" + enabled + " pagesPerMinute=" + (ratePerSecond * 60) + " burst=" + burst +
-                 " maxConcurrentPerClient=" + maxConcurrentPerClient + " maxConcurrent=" + maxConcurrent +
+                 " maxConcurrentPerClient=" + maxConcurrentPerClient +
+                 " networkPagesPerMinute=" + (networkRatePerSecond * 60) + " networkBurst=" + networkBurst +
+                 " maxConcurrentPerNetwork=" + maxConcurrentPerNetwork + " maxConcurrent=" + maxConcurrent +
                  " listingPaths=" + listingPaths + " maxOffset=" + maxOffset + " challenge=" + challenge);
     }
 
@@ -227,24 +241,33 @@ public class BotFilter implements Filter {
             }
         }
 
-        String key = clientKey(clientAddress(request));
-        Client client = clients.get(key);
-        if (client == null) {
-            Client created = new Client(burst, now);
-            client = clients.putIfAbsent(key, created);
-            if (client == null) {
-                client = created;
-            }
-        }
+        String address = clientAddress(request);
+        Client client = client(clients, clientKey(address), burst, now);
+        Client network = maxConcurrentPerNetwork > 0 ? client(networks, networkKey(address), networkBurst, now) : null;
         if (!client.take(ratePerSecond, burst, now)) {
             rateLimited.incrementAndGet();
             reject(response, 429, (int) Math.ceil(1 / ratePerSecond), "Too many requests. Please slow down.");
+            return;
+        }
+        if (network != null && !network.take(networkRatePerSecond, networkBurst, now)) {
+            rateLimited.incrementAndGet();
+            if (log.isDebugEnabled()) {
+                log.debug("Rate limited network " + networkKey(address) + " (" + address + ") " + path);
+            }
+            reject(response, 429, (int) Math.ceil(1 / networkRatePerSecond), "Too many requests from your network. Please slow down.");
             return;
         }
         if (client.inFlight.incrementAndGet() > maxConcurrentPerClient) {
             client.inFlight.decrementAndGet();
             rateLimited.incrementAndGet();
             reject(response, 429, 5, "Too many simultaneous requests. Please slow down.");
+            return;
+        }
+        if (network != null && network.inFlight.incrementAndGet() > maxConcurrentPerNetwork) {
+            network.inFlight.decrementAndGet();
+            client.inFlight.decrementAndGet();
+            rateLimited.incrementAndGet();
+            reject(response, 429, 5, "Too many simultaneous requests from your network. Please slow down.");
             return;
         }
         try {
@@ -270,8 +293,23 @@ public class BotFilter implements Filter {
             }
         } finally {
             client.inFlight.decrementAndGet();
+            if (network != null) {
+                network.inFlight.decrementAndGet();
+            }
             cleanup(now);
         }
+    }
+
+    private static Client client(Map<String, Client> map, String key, double burst, long now) {
+        Client client = map.get(key);
+        if (client == null) {
+            Client created = new Client(burst, now);
+            client = map.putIfAbsent(key, created);
+            if (client == null) {
+                client = created;
+            }
+        }
+        return client;
     }
 
     /**
@@ -403,6 +441,36 @@ public class BotFilter implements Filter {
         if (address == null || address.indexOf(':') < 0) {
             return address;
         }
+        return prefix(groups(address), 4, 64);
+    }
+
+    /**
+     * The network of an address: for IPv4 its /24, for IPv6 its /48. Scrapers on cloud platforms
+     * rotate through many addresses of such a network.
+     */
+    static String networkKey(String address) {
+        if (address == null) {
+            return null;
+        }
+        if (address.indexOf(':') < 0) {
+            int dot = address.lastIndexOf('.');
+            return (dot < 0 ? address : address.substring(0, dot)) + ".0/24";
+        }
+        return prefix(groups(address), 3, 48);
+    }
+
+    private static String prefix(String[] groups, int count, int bits) {
+        StringBuilder key = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            key.append(groups[i].replaceFirst("^0+(?=.)", "")).append(':');
+        }
+        return key.append(":/").append(bits).toString();
+    }
+
+    /**
+     * The 8 groups of an IPv6 address, with the :: expanded.
+     */
+    private static String[] groups(String address) {
         String a = address.toLowerCase();
         int zone = a.indexOf('%');
         if (zone >= 0) {
@@ -430,11 +498,7 @@ public class BotFilter implements Filter {
         for (int i = 0; i < t; i++) {
             groups[8 - t + i] = tail[tail.length - t + i];
         }
-        StringBuilder key = new StringBuilder();
-        for (int i = 0; i < 4; i++) {
-            key.append(groups[i].replaceFirst("^0+(?=.)", "")).append(':');
-        }
-        return key.append(":/64").toString();
+        return groups;
     }
 
     private static String[] split(String s) {
@@ -447,7 +511,13 @@ public class BotFilter implements Filter {
             return;
         }
         long idle = (long) (Math.max(burst / ratePerSecond, 60) * 1000) + 60_000;
-        Iterator<Client> it = clients.values().iterator();
+        long networkIdle = networkRatePerSecond > 0 ? (long) (Math.max(networkBurst / networkRatePerSecond, 60) * 1000) + 60_000 : idle;
+        cleanup(clients, now, idle);
+        cleanup(networks, now, networkIdle);
+    }
+
+    private static void cleanup(Map<String, Client> map, long now, long idle) {
+        Iterator<Client> it = map.values().iterator();
         while (it.hasNext()) {
             Client c = it.next();
             if (now - c.lastSeen > idle && c.inFlight.get() == 0) {
@@ -465,11 +535,12 @@ public class BotFilter implements Filter {
         long c = challenged.getAndSet(0), d = tooDeep.getAndSet(0);
         log.service("Last " + ((now - last) / 1000) + "s: passed=" + p + " blocked=" + b + " challenged=" + c +
                     " toodeep=" + d + " ratelimited=" + r +
-                    " shed=" + s + " clients=" + clients.size() + " busy=" + (maxConcurrent - global.availablePermits()));
+                    " shed=" + s + " clients=" + clients.size() + " networks=" + networks.size() + " busy=" + (maxConcurrent - global.availablePermits()));
     }
 
     @Override
     public void destroy() {
         clients.clear();
+        networks.clear();
     }
 }
