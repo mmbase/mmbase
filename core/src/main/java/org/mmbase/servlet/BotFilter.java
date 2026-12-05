@@ -38,6 +38,8 @@ import org.mmbase.util.logging.Logging;
  *   <li>On listing pages (init-param <code>listingPaths</code>, a regular expression on the path):
  *     <ul>
  *       <li>an <code>offset</code> parameter above <code>maxOffset</code> gets a 404;</li>
+ *       <li>if <code>offsetStep</code> is set: an <code>offset</code> that is not a number, negative, or not a multiple of
+ *           it gets a 404. Such offsets are never produced by a pager, so they only add more URLs for the same results.</li>
  *       <li>if <code>challenge</code> is true: requests with a query string, from clients that send neither a session cookie nor the
  *           challenge cookie, get a tiny page that sets the challenge cookie and reloads itself
  *           (a meta refresh, no JavaScript needed). Browsers pass it at once; crawlers that do not
@@ -65,7 +67,7 @@ import org.mmbase.util.logging.Logging;
  * <code>sessionTimeout</code> (1800 s), <code>sessionCookieName</code> (JSESSIONID), and the regular
  * expressions <code>blockedUserAgents</code>, <code>staticResources</code> and <code>exempt</code>, which
  * match the User-Agent header and the path within the context. For listing pages: <code>listingPaths</code>
- * (regular expression, default none), <code>maxOffset</code> (0: no maximum), <code>challenge</code> (false)
+ * (regular expression, default none), <code>maxOffset</code> (0: no maximum), <code>offsetStep</code> (0: no check), <code>challenge</code> (false)
  * and <code>challengeCookieName</code> (bf).
  *
  * Every 5 minutes it logs (on 'service' level) how many requests it passed, blocked, rate limited and shed.
@@ -95,6 +97,7 @@ public class BotFilter implements Filter {
     private boolean enabled = true;
     private Pattern listingPaths;
     private int maxOffset;
+    private int offsetStep;
     private boolean challenge;
     private String challengeCookieName = "bf";
     private Pattern blockedAgents;
@@ -172,6 +175,7 @@ public class BotFilter implements Filter {
         String listing = param(config, "listingPaths", "");
         listingPaths = listing.isEmpty() ? null : Pattern.compile(listing);
         maxOffset = (int) number(config, "maxOffset", 0);
+        offsetStep = (int) number(config, "offsetStep", 0);
         challenge = Boolean.parseBoolean(param(config, "challenge", "false"));
         challengeCookieName = param(config, "challengeCookieName", challengeCookieName);
         global = new Semaphore(maxConcurrent, true);
@@ -179,7 +183,7 @@ public class BotFilter implements Filter {
                  " maxConcurrentPerClient=" + maxConcurrentPerClient +
                  " networkPagesPerMinute=" + (networkRatePerSecond * 60) + " networkBurst=" + networkBurst +
                  " maxConcurrentPerNetwork=" + maxConcurrentPerNetwork + " maxConcurrent=" + maxConcurrent +
-                 " listingPaths=" + listingPaths + " maxOffset=" + maxOffset + " challenge=" + challenge);
+                 " listingPaths=" + listingPaths + " maxOffset=" + maxOffset + " offsetStep=" + offsetStep + " challenge=" + challenge);
     }
 
     private static double number(FilterConfig config, String name, double def) {
@@ -232,6 +236,11 @@ public class BotFilter implements Filter {
                 tooDeep.incrementAndGet();
                 reject(response, HttpServletResponse.SC_NOT_FOUND, 0,
                        "Results beyond " + maxOffset + " are not available. Please refine your search, or reverse the sort order.");
+                return;
+            }
+            if (offsetStep > 0 && !validOffsets(query, offsetStep)) {
+                tooDeep.incrementAndGet();
+                reject(response, HttpServletResponse.SC_NOT_FOUND, 0, "No such page of results.");
                 return;
             }
             if (challenge && query != null && !query.isEmpty() && !hasCookie(request, sessionCookieName) && !hasCookie(request, challengeCookieName)) {
@@ -365,6 +374,34 @@ public class BotFilter implements Filter {
             }
         }
         return result;
+    }
+
+    /**
+     * Whether all offset parameters in the query string are non-negative multiples of <code>step</code>. An empty
+     * value counts as 0.
+     * @since MMBase-1.9.7
+     */
+    static boolean validOffsets(String query, int step) {
+        if (query == null) {
+            return true;
+        }
+        for (String pair : query.split("&")) {
+            if (pair.startsWith("offset=")) {
+                String value = pair.substring("offset=".length()).trim();
+                if (value.isEmpty()) {
+                    continue;
+                }
+                try {
+                    long offset = Long.parseLong(value);
+                    if (offset < 0 || offset % step != 0) {
+                        return false;
+                    }
+                } catch (NumberFormatException nfe) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private void challenge(HttpServletRequest request, HttpServletResponse response, String query) throws IOException {

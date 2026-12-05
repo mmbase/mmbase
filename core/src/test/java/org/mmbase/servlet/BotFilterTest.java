@@ -295,6 +295,26 @@ public class BotFilterTest {
     }
 
     @Test
+    public void listingOffsetStep() throws Exception {
+        BotFilter filter = filter("listingPaths", "^/media(\\.[a-z]+)?/?$", "maxOffset", "1000", "offsetStep", "10");
+        assertEquals("page", listing(filter, "/media", "q=enschede&offset=30&max=10")[2]);
+        assertEquals("page", listing(filter, "/media", "q=enschede&offset=")[2]);
+        assertEquals("page", listing(filter, "/media", "q=enschede")[2]);
+        assertEquals("404", listing(filter, "/media", "q=enschede&offset=33&max=10")[0]);
+        assertEquals("404", listing(filter, "/media.nl/", "q=enschede&offset=33")[0]);
+        assertEquals("404", listing(filter, "/media", "q=enschede&offset=-10")[0]);
+        assertEquals("404", listing(filter, "/media", "q=enschede&offset=abc")[0]);
+        // not a listing path
+        assertEquals("page", listing(filter, "/media/123", "offset=33")[2]);
+        // without offsetStep, as before
+        assertEquals("page", listing(filter("listingPaths", "^/media/?$"), "/media", "offset=33")[2]);
+
+        assertTrue(BotFilter.validOffsets(null, 10));
+        assertTrue(BotFilter.validOffsets("offset=0&offset=20", 10));
+        assertTrue(!BotFilter.validOffsets("offset=20&offset=21", 10));
+    }
+
+    @Test
     public void listingChallenge() throws Exception {
         BotFilter filter = filter("listingPaths", "^/media/?$", "challenge", "true");
         String[] challenged = listing(filter, "/media/", "p=1&sf=date");
