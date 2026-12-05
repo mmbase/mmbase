@@ -10,23 +10,24 @@ See http://www.MMBase.org/license
 package org.mmbase.util.xml;
 
 import java.util.*;
-import java.util.concurrent.*;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+import org.mmbase.bridge.Field;
+import org.mmbase.core.CoreField;
+import org.mmbase.core.event.*;
+import org.mmbase.core.util.DataTypeSetter;
+import org.mmbase.core.util.Fields;
+import org.mmbase.datatypes.*;
 import org.mmbase.datatypes.DataTypes.FieldNotFoundException;
+import org.mmbase.datatypes.util.xml.DataTypeReader;
+import org.mmbase.datatypes.util.xml.DependencyException;
+import org.mmbase.util.LocalizedString;
+import org.mmbase.util.ResourceLoader;
+import org.mmbase.util.logging.Logger;
+import org.mmbase.util.logging.Logging;
 
 import org.w3c.dom.*;
 import org.xml.sax.InputSource;
-import org.mmbase.bridge.Field;
-import org.mmbase.core.CoreField;
-import org.mmbase.core.util.DataTypeSetter;
-import org.mmbase.core.util.Fields;
-import org.mmbase.core.event.*;
-import org.mmbase.datatypes.*;
-import org.mmbase.datatypes.util.xml.DataTypeReader;
-import org.mmbase.datatypes.util.xml.DependencyException;
-
-import org.mmbase.util.*;
-
-import org.mmbase.util.logging.*;
 
 /**
  * Abstraction of {@link BuilderReader} with no dependencies on core classes.
@@ -95,7 +96,7 @@ public abstract class AbstractBuilderReader<F extends Field> extends DocumentRea
         return ResourceLoader.getConfigurationRoot().getChildResourceLoader("builders");
     }
 
-    private static List<Runnable> postponedDataTypeDecoders = new CopyOnWriteArrayList<Runnable>();
+    private static final List<Runnable> postponedDataTypeDecoders = new CopyOnWriteArrayList<Runnable>();
 
     static {
         BuilderReader.registerPublicIDs();

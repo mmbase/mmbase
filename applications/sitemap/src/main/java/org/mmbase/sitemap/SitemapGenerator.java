@@ -9,9 +9,7 @@ See http://www.MMBase.org/license
 */
 package org.mmbase.sitemap;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.*;
@@ -23,12 +21,13 @@ import org.mmbase.module.core.MMBase;
 import org.mmbase.util.ResourceLoader;
 import org.mmbase.util.logging.Logger;
 import org.mmbase.util.logging.Logging;
+import org.mmbase.util.xml.EntityResolver;
 
 /**
  * Generates the sitemap files, and keeps track of the current ones. Generation does not need an
  * actual request (urls are made on behalf of a {@link SitemapRequest}), so it can happen in the
  * background, or be scheduled with {@link SitemapJob}.
- *
+ * <p>
  * Every generation is written to a new directory, which replaces the previous one only when it is
  * complete. The current one is found again after a restart.
  *
@@ -38,6 +37,12 @@ import org.mmbase.util.logging.Logging;
 public class SitemapGenerator {
 
     private static final Logger log = Logging.getLoggerInstance(SitemapGenerator.class);
+
+
+    static {
+        EntityResolver.registerSystemID("http://www.mmbase.org/xmlns/sitemap", "sitemap.xsd", SitemapGenerator.class);
+    }
+
 
     public static final String DEFAULT_CONFIG = "utils/sitemap.xml";
 

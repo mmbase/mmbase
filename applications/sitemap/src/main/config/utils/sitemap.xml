@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Configuration of /sitemap.xml and /robots.txt, see org.mmbase.sitemap.SitemapConfig.
+
+    Only nodes the anonymous cloud may read are listed. Every url is listed in nl and en too
+    (e.g. /media/123/Title.nl), with hreflang alternates.
+-->
+<sitemap xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://www.mmbase.org/xmlns/sitemap https://www.mmbase.org/xmlns/sitemap.xsd"
+         languages="nl,en" ttl="86400">
+
+  <url changefreq="daily" priority="1.0">/</url>
+<!--
+  <nodes type="news" changefreq="weekly" priority="0.6">
+    <frameworkparam name="component">mmsite</frameworkparam>
+    <frameworkparam name="block">page</frameworkparam>
+    <param name="n" node="true" />
+  </nodes>
+
+  &lt;!&ndash; weblog articles: /weblog/1503888/Title &ndash;&gt;
+  <nodes type="articles" lastmodified="lastmodified" changefreq="monthly" priority="0.6">
+    <constraint field="show" value="true" />
+    <frameworkparam name="component">mmsite</frameworkparam>
+    <frameworkparam name="block">article</frameworkparam>
+    <frameworkparam name="article" node="true" />
+  </nodes>
+
+  &lt;!&ndash; the media items in their own file(s): they are by far the most, and change independently &ndash;&gt;
+  <break />
+
+  <nodes type="mediafragments" lastmodified="lastmodified" changefreq="monthly" priority="0.8">
+    <constraint field="show" value="true" />
+    <frameworkparam name="component">oip</frameworkparam>
+    <frameworkparam name="block">mediafragment</frameworkparam>
+    <frameworkparam name="media" node="true" />
+  </nodes>-->
+
+  <robots>
+    <text>
+      User-agent: *
+
+      Crawl-delay: 10
+    </text>
+  </robots>
+
+</sitemap>

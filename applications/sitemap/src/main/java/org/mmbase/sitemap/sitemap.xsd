@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+            elementFormDefault="unqualified"
+            attributeFormDefault="unqualified">
+
+  <xsd:element name="sitemap">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:choice minOccurs="0" maxOccurs="unbounded">
+          <xsd:element ref="url"/>
+          <xsd:element ref="nodes"/>
+          <xsd:element ref="entries"/>
+          <xsd:element ref="break"/>
+        </xsd:choice>
+        <xsd:element ref="robots" minOccurs="0"/>
+      </xsd:sequence>
+      <xsd:attribute name="baseurl" type="xsd:anyURI"/>
+      <xsd:attribute name="ttl" type="xsd:nonNegativeInteger"/>
+      <xsd:attribute name="maxurls" type="xsd:positiveInteger"/>
+      <xsd:attribute name="maxbytes" type="xsd:positiveInteger"/>
+      <xsd:attribute name="languages" type="xsd:string"/>
+      <xsd:attribute name="localeparameter" type="xsd:string"/>
+      <xsd:attribute name="directory" type="xsd:string"/>
+      <xsd:attribute name="path" type="xsd:string"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="url">
+    <xsd:complexType mixed="true">
+      <xsd:attribute name="changefreq" type="changefreqType"/>
+      <xsd:attribute name="priority" type="priorityType"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="nodes">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element ref="constraint" minOccurs="0" maxOccurs="unbounded"/>
+        <xsd:element ref="frameworkparam" minOccurs="0" maxOccurs="unbounded"/>
+        <xsd:element ref="param" minOccurs="0" maxOccurs="unbounded"/>
+      </xsd:sequence>
+      <xsd:attribute name="type" type="xsd:string" use="required"/>
+      <xsd:attribute name="page" type="xsd:string"/>
+      <xsd:attribute name="lastmodified" type="xsd:string"/>
+      <xsd:attribute name="changefreq" type="changefreqType"/>
+      <xsd:attribute name="priority" type="priorityType"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="entries">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element ref="param" minOccurs="0" maxOccurs="unbounded"/>
+      </xsd:sequence>
+      <xsd:attribute name="class" type="xsd:string" use="required"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="break">
+    <xsd:complexType/>
+  </xsd:element>
+
+  <xsd:element name="constraint">
+    <xsd:complexType>
+      <xsd:attribute name="field" type="xsd:string" use="required"/>
+      <xsd:attribute name="operator" type="xsd:string"/>
+      <xsd:attribute name="value" type="xsd:string"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="frameworkparam">
+    <xsd:complexType mixed="true">
+      <xsd:attribute name="name" type="xsd:string" use="required"/>
+      <xsd:attribute name="node" type="xsd:boolean"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="param">
+    <xsd:complexType mixed="true">
+      <xsd:attribute name="name" type="xsd:string" use="required"/>
+      <xsd:attribute name="node" type="xsd:boolean"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="robots">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element ref="text" minOccurs="0" maxOccurs="unbounded"/>
+        <xsd:element ref="disallow" minOccurs="0"/>
+      </xsd:sequence>
+      <xsd:attribute name="sitemap" type="xsd:boolean"/>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:element name="text">
+    <xsd:complexType mixed="true"/>
+  </xsd:element>
+
+  <xsd:element name="disallow">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element ref="nodes" minOccurs="0" maxOccurs="unbounded"/>
+      </xsd:sequence>
+    </xsd:complexType>
+  </xsd:element>
+
+  <xsd:simpleType name="changefreqType">
+    <xsd:restriction base="xsd:string">
+      <xsd:enumeration value="always"/>
+      <xsd:enumeration value="hourly"/>
+      <xsd:enumeration value="daily"/>
+      <xsd:enumeration value="weekly"/>
+      <xsd:enumeration value="monthly"/>
+      <xsd:enumeration value="yearly"/>
+      <xsd:enumeration value="never"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+
+  <xsd:simpleType name="priorityType">
+    <xsd:restriction base="xsd:decimal">
+      <xsd:minInclusive value="0"/>
+      <xsd:maxInclusive value="1"/>
+    </xsd:restriction>
+  </xsd:simpleType>
+</xsd:schema>

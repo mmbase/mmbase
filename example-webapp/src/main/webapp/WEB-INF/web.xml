@@ -154,6 +154,7 @@
     </init-param>
   </filter>
 
+
   <!--
     Filter for jumpers
     Uncomment this code if you want to activate the jumpers filter.
@@ -172,6 +173,128 @@
   -->
   <filter-mapping>
     <filter-name>FrameworkFilter</filter-name>
+    <url-pattern>/*</url-pattern>
+  </filter-mapping>
+
+  <!--
+     Sheds bots and overload as cheaply as possible, before anything else is done.
+     See org.mmbase.servlet.BotFilter. Limits apply to page requests, feeds included (OAI-PMH and atom
+     are among the most expensive requests), but not to static resources, images, api, the editors,
+     robots.txt or the sitemap. Unset params get the defaults shown.
+ -->
+  <filter>
+    <filter-name>BotFilter</filter-name>
+    <filter-class>org.mmbase.servlet.BotFilter</filter-class>
+    <init-param>
+      <!-- never limited. The editors (/editors/, /mmbase/) are behind a login, and make many requests per
+           page; editors also often share one (office) address -->
+      <param-name>exempt</param-name>
+      <param-value>^/(robots\.txt|sitemap\.xml|favicon\.ico|api/.*|errorpages/.*|version|(editors|mmbase)(/.*)?)$</param-value>
+    </init-param>
+    <init-param>
+      <!-- not counted, nor limited -->
+      <param-name>staticResources</param-name>
+      <param-value>(?i)(.*\.(ico|jpe?g|gif|png|svg|webp|css|js|woff2?|otf|ttf|map|swf|jar|class)$)|^/(images|attachments|files|style|oiplayer|mmbase/style)/.*</param-value>
+    </init-param>
+    <init-param>
+      <param-name>enabled</param-name>
+      <param-value>true</param-value>
+    </init-param>
+    <init-param>
+      <!-- sustained page requests per minute per client (IPv4 address or IPv6 /64) -->
+      <param-name>pagesPerMinute</param-name>
+      <param-value>60</param-value>
+    </init-param>
+    <init-param>
+      <param-name>burst</param-name>
+      <param-value>20</param-value>
+    </init-param>
+    <init-param>
+      <!-- A browser opens up to 6 connections per host, and editors often share one (office) address -->
+      <param-name>maxConcurrentPerClient</param-name>
+      <param-value>8</param-value>
+    </init-param>
+    <init-param>
+      <!-- keep well below Tomcat's maxThreads (and Apache's MaxRequestWorkers) -->
+      <param-name>maxConcurrent</param-name>
+      <param-value>40</param-value>
+    </init-param>
+    <init-param>
+      <!-- how long a client with a session cookie may wait for a free slot, before a 503 -->
+      <param-name>sessionWaitMillis</param-name>
+      <param-value>15000</param-value>
+    </init-param>
+    <init-param>
+      <!-- same, for clients without one -->
+      <param-name>anonymousWaitMillis</param-name>
+      <param-value>1000</param-value>
+    </init-param>
+    <init-param>
+      <!-- session timeout (s) for sessions created for clients that sent no cookie -->
+      <param-name>newSessionTimeout</param-name>
+      <param-value>120</param-value>
+    </init-param>
+    <init-param>
+      <param-name>sessionTimeout</param-name>
+      <param-value>1800</param-value>
+    </init-param>
+    <init-param>
+      <!--
+          Listing pages are expensive (several sorted Lucene searches each) and form an endless
+          space of URLs for crawlers. Their offset is capped, and if 'challenge' is true, with a
+          query string they are only served to clients that keep cookies.
+      -->
+      <param-name>listingPaths</param-name>
+      <param-value>^/(media|users)(\.[A-Za-z_-]+)?/?$</param-value>
+    </init-param>
+    <init-param>
+      <!-- keep equal to the context-param oip.listing.maxOffset, which the pager uses -->
+      <param-name>maxOffset</param-name>
+      <param-value>10000</param-value>
+    </init-param>
+    <init-param>
+      <!--
+          Search engines don't keep cookies either, but they find the media items through the
+          sitemap, and robots.txt disallows the search results. A browser gets the challenge page
+          (a meta refresh) once a day, when it first searches without a cookie.
+      -->
+      <param-name>challenge</param-name>
+      <param-value>true</param-value>
+    </init-param>
+    <init-param>
+      <!--
+          403. The default list minus the AI crawlers (those are slowed down, below), plus SERankingBacklinksBot,
+          which ignores robots.txt.
+      -->
+      <param-name>blockedUserAgents</param-name>
+      <param-value>(?i).*(AhrefsBot|SemrushBot|SERankingBacklinksBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|BLEXBot|Barkrowler|SeekportBot|serpstatbot|AwarioBot|MauiBot|Scrapy|python-requests|python-urllib|aiohttp|Go-http-client|okhttp|HeadlessChrome).*</param-value>
+    </init-param>
+    <init-param>
+      <!--
+          AI crawlers may index the site, but slowly: each one (the group that matched), from whatever addresses,
+          gets slowPagesPerMinute, with slowBurst, and slowMaxConcurrent requests at a time. Otherwise 429.
+          6 per minute is the Crawl-delay of 10 s in robots.txt, which several of them ignore.
+      -->
+      <param-name>slowUserAgents</param-name>
+      <param-value>(?i).*(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-User|Claude-SearchBot|Claude-Web|anthropic-ai|CCBot|Bytespider|Amazonbot|meta-externalagent|meta-externalfetcher|meta-webindexer|FacebookBot|PerplexityBot|Perplexity-User|Applebot-Extended|cohere-ai|Diffbot|ImagesiftBot|Timpibot|omgili|YouBot|ElevenlabsCrawler|MistralAI-User|DuckAssistBot|Google-CloudVertexBot).*</param-value>
+    </init-param>
+    <init-param>
+      <param-name>slowPagesPerMinute</param-name>
+      <param-value>6</param-value>
+    </init-param>
+    <init-param>
+      <param-name>slowBurst</param-name>
+      <param-value>5</param-value>
+    </init-param>
+    <init-param>
+      <param-name>slowMaxConcurrent</param-name>
+      <param-value>1</param-value>
+    </init-param>
+    <!-- also possible: challengeCookieName (bf) -->
+  </filter>
+
+  <filter-mapping>
+    <filter-name>BotFilter</filter-name>
     <url-pattern>/*</url-pattern>
   </filter-mapping>
 
@@ -253,6 +376,23 @@
 
 
   <!--
+     Sitemap and robots.txt, configured in config/utils/sitemap.xml.
+     The sitemap is (re)generated in the background when it is older than its ttl.
+ -->
+  <servlet>
+    <servlet-name>sitemap</servlet-name>
+    <servlet-class>org.mmbase.sitemap.SitemapServlet</servlet-class>
+  </servlet>
+  <servlet>
+    <servlet-name>robots</servlet-name>
+    <servlet-class>org.mmbase.sitemap.RobotsServlet</servlet-class>
+  </servlet>
+
+
+
+
+
+  <!--
   <servlet>
     <servlet-name>servscan</servlet-name>
     <display-name>Servscan Servlet</display-name>
@@ -287,6 +427,14 @@
   </servlet-mapping>
 
 
+  <servlet-mapping>
+    <servlet-name>sitemap</servlet-name>
+    <url-pattern>/sitemap.xml</url-pattern>
+  </servlet-mapping>
+  <servlet-mapping>
+    <servlet-name>robots</servlet-name>
+    <url-pattern>/robots.txt</url-pattern>
+  </servlet-mapping>
 
   <!--
   <servlet-mapping>
