@@ -6,6 +6,7 @@
     (e.g. /media/123/Title.nl), with hreflang alternates.
 -->
 <sitemap xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://www.mmbase.org/xmlns/sitemap"
          xsi:schemaLocation="http://www.mmbase.org/xmlns/sitemap https://www.mmbase.org/xmlns/sitemap.xsd"
          languages="nl,en" ttl="86400">
 
