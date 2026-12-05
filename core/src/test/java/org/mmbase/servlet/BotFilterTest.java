@@ -341,4 +341,56 @@ public class BotFilterTest {
             assertEquals("Init-param 'burst' of bots is not a number: 'lots'", iae.getMessage());
         }
     }
+
+    private static final String SLOW = "(?i).*(ElevenlabsCrawler|ClaudeBot).*";
+
+    @Test
+    public void slowAgentsShareOneLimitOverAddresses() throws Exception {
+        BotFilter filter = filter("blockedUserAgents", "(?i).*nothing.*", "slowUserAgents", SLOW, "slowBurst", "3", "slowPagesPerMinute", "6");
+        String agent = "Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io/docs/bots)";
+        Map<Integer, Integer> result = new TreeMap<>();
+        for (int i = 0; i < 10; i++) {
+            // every request from another network: per client and per network limits don't apply
+            result.merge(run(filter, request("8.8." + i + ".1", null, agent, "/page/" + i, false), 0), 1, Integer::sum);
+        }
+        Map<Integer, Integer> expected = new TreeMap<>();
+        expected.put(200, 3);
+        expected.put(429, 7);
+        assertEquals(expected, result);
+        // another crawler has its own limits
+        assertEquals(200, run(filter, request("8.8.20.1", null, "Mozilla/5.0 (compatible; ClaudeBot/1.0)", "/", false), 0));
+        // and browsers are not affected
+        assertEquals(200, run(filter, request("8.8.1.1", null, BROWSER, "/", false), 0));
+    }
+
+    @Test
+    public void slowAgentsConcurrency() throws Exception {
+        BotFilter filter = filter("blockedUserAgents", "(?i).*nothing.*", "slowUserAgents", SLOW, "slowBurst", "10", "slowMaxConcurrent", "1");
+        ExecutorService executor = Executors.newFixedThreadPool(4);
+        try {
+            List<Future<Integer>> futures = new ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                final int n = i;
+                futures.add(executor.submit(() -> run(filter, request("8.8." + n + ".1", null, "ClaudeBot", "/page", false), 300)));
+            }
+            Map<Integer, Integer> expected = new TreeMap<>();
+            expected.put(200, 1);
+            expected.put(429, 3);
+            assertEquals(expected, statuses(futures));
+        } finally {
+            executor.shutdown();
+        }
+        // the slot is released again
+        assertEquals(200, run(filter, request("8.8.9.1", null, "ClaudeBot", "/page", false), 0));
+    }
+
+    @Test
+    public void slowAgentKey() throws Exception {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(SLOW).matcher("Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0)");
+        assertTrue(m.matches());
+        assertEquals("elevenlabscrawler", BotFilter.slowAgentKey(m));
+        m = java.util.regex.Pattern.compile("(?i).*bot.*").matcher("SomeBot");
+        assertTrue(m.matches());
+        assertEquals("slow", BotFilter.slowAgentKey(m));
+    }
 }

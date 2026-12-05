@@ -17,6 +17,7 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.servlet.*;
@@ -47,6 +48,11 @@ import org.mmbase.util.logging.Logging;
  *           reload, cookies are evidently disabled and a short explanation is shown instead.</li>
  *     </ul>
  *   </li>
+ *   <li>Requests with a User-Agent matching <code>slowUserAgents</code> (e.g. AI crawlers, which may index the site, but
+ *       slowly) share one token bucket and one limit on concurrent requests per crawler, whatever addresses it uses:
+ *       <code>slowPagesPerMinute</code>, <code>slowBurst</code> and <code>slowMaxConcurrent</code>: 429. The crawler is
+ *       identified by the first group of the expression that matched, so e.g.
+ *       <code>(?i).*(GPTBot|ClaudeBot|ElevenlabsCrawler).*</code> gives each of these its own limits.</li>
  *   <li>A token bucket per client (IPv4 address, or IPv6 /64) limits the page rate: 429.</li>
  *   <li>A second, more generous, token bucket per network (IPv4 /24, or IPv6 /48) does the same for
  *       scrapers that spread their requests over many addresses of the same (cloud) network, each of
@@ -68,7 +74,9 @@ import org.mmbase.util.logging.Logging;
  * expressions <code>blockedUserAgents</code>, <code>staticResources</code> and <code>exempt</code>, which
  * match the User-Agent header and the path within the context. For listing pages: <code>listingPaths</code>
  * (regular expression, default none), <code>maxOffset</code> (0: no maximum), <code>offsetStep</code> (0: no check), <code>challenge</code> (false)
- * and <code>challengeCookieName</code> (bf).
+ * and <code>challengeCookieName</code> (bf). For crawlers that must be slowed down: <code>slowUserAgents</code> (regular
+ * expression, default none), <code>slowPagesPerMinute</code> (6), <code>slowBurst</code> (5) and
+ * <code>slowMaxConcurrent</code> (1).
  *
  * Every 5 minutes it logs (on 'service' level) how many requests it passed, blocked, rate limited and shed.
  *
@@ -101,6 +109,10 @@ public class BotFilter implements Filter {
     private boolean challenge;
     private String challengeCookieName = "bf";
     private Pattern blockedAgents;
+    private Pattern slowAgents;
+    private double slowRatePerSecond;
+    private double slowBurst;
+    private int slowMaxConcurrent;
     private Pattern staticResources;
     private Pattern exempt;
 
@@ -120,6 +132,7 @@ public class BotFilter implements Filter {
     private Semaphore global;
     private final Map<String, Client> clients = new ConcurrentHashMap<>();
     private final Map<String, Client> networks = new ConcurrentHashMap<>();
+    private final Map<String, Client> agents = new ConcurrentHashMap<>();
     private final AtomicLong lastCleanup = new AtomicLong(System.currentTimeMillis());
 
     private final AtomicLong blocked = new AtomicLong();
@@ -128,6 +141,7 @@ public class BotFilter implements Filter {
     private final AtomicLong passed = new AtomicLong();
     private final AtomicLong challenged = new AtomicLong();
     private final AtomicLong tooDeep = new AtomicLong();
+    private final AtomicLong slowed = new AtomicLong();
     private final AtomicLong lastReport = new AtomicLong(System.currentTimeMillis());
 
     static final class Client {
@@ -158,6 +172,11 @@ public class BotFilter implements Filter {
     public void init(FilterConfig config) {
         enabled = Boolean.parseBoolean(param(config, "enabled", "true"));
         blockedAgents = Pattern.compile(param(config, "blockedUserAgents", DEFAULT_BLOCKED_AGENTS));
+        String slow = param(config, "slowUserAgents", "");
+        slowAgents = slow.isEmpty() ? null : Pattern.compile(slow);
+        slowRatePerSecond = number(config, "slowPagesPerMinute", 6) / 60d;
+        slowBurst = number(config, "slowBurst", 5);
+        slowMaxConcurrent = (int) number(config, "slowMaxConcurrent", 1);
         staticResources = Pattern.compile(param(config, "staticResources", DEFAULT_STATIC));
         exempt = Pattern.compile(param(config, "exempt", DEFAULT_EXEMPT));
         ratePerSecond = number(config, "pagesPerMinute", 60) / 60d;
@@ -183,7 +202,9 @@ public class BotFilter implements Filter {
                  " maxConcurrentPerClient=" + maxConcurrentPerClient +
                  " networkPagesPerMinute=" + (networkRatePerSecond * 60) + " networkBurst=" + networkBurst +
                  " maxConcurrentPerNetwork=" + maxConcurrentPerNetwork + " maxConcurrent=" + maxConcurrent +
-                 " listingPaths=" + listingPaths + " maxOffset=" + maxOffset + " offsetStep=" + offsetStep + " challenge=" + challenge);
+                 " listingPaths=" + listingPaths + " maxOffset=" + maxOffset + " offsetStep=" + offsetStep + " challenge=" + challenge +
+                 " slowUserAgents=" + slowAgents + " slowPagesPerMinute=" + (slowRatePerSecond * 60) + " slowBurst=" + slowBurst +
+                 " slowMaxConcurrent=" + slowMaxConcurrent);
     }
 
     private static double number(FilterConfig config, String name, double def) {
@@ -250,6 +271,50 @@ public class BotFilter implements Filter {
             }
         }
 
+        Client agentLimit = null;
+        if (slowAgents != null) {
+            Matcher matcher = slowAgents.matcher(agent);
+            if (matcher.matches()) {
+                String key = slowAgentKey(matcher);
+                agentLimit = client(agents, key, slowBurst, now);
+                if (!agentLimit.take(slowRatePerSecond, slowBurst, now)) {
+                    slowed.incrementAndGet();
+                    reject(response, 429, (int) Math.ceil(1 / slowRatePerSecond), "Too many requests from " + key + ". Please slow down.");
+                    return;
+                }
+                if (agentLimit.inFlight.incrementAndGet() > slowMaxConcurrent) {
+                    agentLimit.inFlight.decrementAndGet();
+                    slowed.incrementAndGet();
+                    reject(response, 429, (int) Math.ceil(1 / slowRatePerSecond), "Too many simultaneous requests from " + key + ". Please slow down.");
+                    return;
+                }
+            }
+        }
+        try {
+            limited(request, response, chain, path, now);
+        } finally {
+            if (agentLimit != null) {
+                agentLimit.inFlight.decrementAndGet();
+            }
+        }
+    }
+
+    /**
+     * The key for the limits of a 'slow' user agent: the first group of the slowUserAgents expression that matched (so
+     * every crawler gets its own limits, whatever address it comes from), or else the whole match.
+     */
+    static String slowAgentKey(Matcher matcher) {
+        for (int i = 1; i <= matcher.groupCount(); i++) {
+            if (matcher.group(i) != null) {
+                return matcher.group(i).toLowerCase();
+            }
+        }
+        return "slow";
+    }
+
+    private void limited(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String path, long now) throws IOException, ServletException {
+        ServletRequest req = request;
+        ServletResponse res = response;
         String address = clientAddress(request);
         Client client = client(clients, clientKey(address), burst, now);
         Client network = maxConcurrentPerNetwork > 0 ? client(networks, networkKey(address), networkBurst, now) : null;
@@ -551,6 +616,9 @@ public class BotFilter implements Filter {
         long networkIdle = networkRatePerSecond > 0 ? (long) (Math.max(networkBurst / networkRatePerSecond, 60) * 1000) + 60_000 : idle;
         cleanup(clients, now, idle);
         cleanup(networks, now, networkIdle);
+        if (slowRatePerSecond > 0) {
+            cleanup(agents, now, (long) (Math.max(slowBurst / slowRatePerSecond, 60) * 1000) + 60_000);
+        }
     }
 
     private static void cleanup(Map<String, Client> map, long now, long idle) {
@@ -569,9 +637,9 @@ public class BotFilter implements Filter {
             return;
         }
         long b = blocked.getAndSet(0), r = rateLimited.getAndSet(0), s = shed.getAndSet(0), p = passed.getAndSet(0);
-        long c = challenged.getAndSet(0), d = tooDeep.getAndSet(0);
+        long c = challenged.getAndSet(0), d = tooDeep.getAndSet(0), sl = slowed.getAndSet(0);
         log.service("Last " + ((now - last) / 1000) + "s: passed=" + p + " blocked=" + b + " challenged=" + c +
-                    " toodeep=" + d + " ratelimited=" + r +
+                    " toodeep=" + d + " ratelimited=" + r + " slowed=" + sl +
                     " shed=" + s + " clients=" + clients.size() + " networks=" + networks.size() + " busy=" + (maxConcurrent - global.availablePermits()));
     }
 
@@ -579,5 +647,6 @@ public class BotFilter implements Filter {
     public void destroy() {
         clients.clear();
         networks.clear();
+        agents.clear();
     }
 }
