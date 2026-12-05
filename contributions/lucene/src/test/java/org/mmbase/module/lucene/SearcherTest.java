@@ -66,6 +66,34 @@ public class SearcherTest {
     }
 
     @Test
+    public void reopen() throws Exception {
+        Directory dir = new RAMDirectory();
+        IndexWriter writer = new IndexWriter(dir, new WhitespaceAnalyzer(), true, IndexWriter.MaxFieldLength.UNLIMITED);
+        Document doc = new Document();
+        doc.add(new Field("number", "1", Field.Store.YES, Field.Index.NOT_ANALYZED));
+        writer.addDocument(doc);
+        writer.commit();
+        IndexSearcher s = Searcher.openSearcher(dir);
+        assertTrue(s.getIndexReader().isCurrent());
+        assertEquals(1, s.getIndexReader().numDocs());
+
+        doc = new Document();
+        doc.add(new Field("number", "2", Field.Store.YES, Field.Index.NOT_ANALYZED));
+        writer.addDocument(doc);
+        writer.close();
+        assertFalse(s.getIndexReader().isCurrent());
+
+        IndexReader reopened = s.getIndexReader().reopen();
+        assertNotSame(s.getIndexReader(), reopened);
+        assertEquals(2, reopened.numDocs());
+        // the old one can be closed, the new one keeps working
+        Searcher.closeSearcher(s);
+        IndexSearcher s2 = new IndexSearcher(reopened);
+        assertEquals(2, Searcher.topDocs(s2, new MatchAllDocsQuery(), null, null, 10).totalHits);
+        Searcher.closeSearcher(s2);
+    }
+
+    @Test
     public void nodeFields() throws Exception {
         TopDocs top = Searcher.topDocs(searcher, new TermQuery(new Term("title", "odd")), null, Searcher.getSort("STRING:sort"), 1);
         Document doc = searcher.doc(top.scoreDocs[0].doc, Searcher.NODE_FIELDS);
