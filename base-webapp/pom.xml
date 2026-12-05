@@ -169,8 +169,8 @@
         <plugins>
           <plugin>
             <groupId>org.mmbase.maven</groupId>
-            <artifactId>maven-mmbase-plugin</artifactId>
-            <version>1.9-SNAPSHOT</version>
+            <artifactId>mmbase-maven-plugin</artifactId>
+            <version>${mmbase-maven-plugin.version}</version>
             <executions>
               <execution>
                 <id>installsvnsr</id>

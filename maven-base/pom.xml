@@ -24,6 +24,8 @@ See http://www.MMBase.org/license
   <name>MMBase</name>
 
   <properties>
+    <!-- https://github.com/mmbase/mmbase-maven-plugin -->
+    <mmbase-maven-plugin.version>2.0.1</mmbase-maven-plugin.version>
 
     <servlet.version>2.4</servlet.version>
     <jsp.version>2.0</jsp.version>
