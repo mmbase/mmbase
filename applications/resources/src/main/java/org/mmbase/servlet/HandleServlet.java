@@ -39,7 +39,12 @@ public class HandleServlet extends BridgeServlet {
 
     private long expires; // expires so many milliseconds after serving
 
-    private boolean isIECompatibleJpeg = true;
+    /**
+     * Whether to strip the data Photoshop 7 left in JPEGs, which crashed old versions of Internet
+     * Explorer. Costs reading whole images in memory, so off by default. Can be
+     * switched on with the init-param 'IECompatibleJpeg'.
+     */
+    private boolean isIECompatibleJpeg = false;
 
     private static Cache<Integer, Integer> jpegSizes = null;
 

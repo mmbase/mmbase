@@ -43,7 +43,7 @@ public class MMServers extends MMObjectBuilder implements MMBaseObserver, org.mm
 
     private boolean checkedSystem = false;
     private final List<String> possibleServices = new CopyOnWriteArrayList<String>();
-    private ScheduledFuture future;
+    private ScheduledFuture<?> future;
 
     /**
      * Function uptime
@@ -81,7 +81,7 @@ public class MMServers extends MMObjectBuilder implements MMBaseObserver, org.mm
         }
         String tmp = getInitParameter("ProbeInterval");
         if (tmp != null) {
-            intervalTime = (long)Integer.parseInt(tmp);
+            intervalTime = Integer.parseInt(tmp);
             log.service("ProbeInterval was configured to be " + intervalTime + " seconds");
         } else {
             log.service("ProbeInterval defaults to " + intervalTime + " seconds");
@@ -102,7 +102,12 @@ public class MMServers extends MMObjectBuilder implements MMBaseObserver, org.mm
      * @since MMBase-1.7
      */
     protected void start() {
-        future =  ThreadPools.scheduler.scheduleAtFixedRate(new Runnable() {
+        if (intervalTime <= 0) {
+            log.info("MMServers check up disabled (ProbeInterval <= 0)");
+        } else {
+            log.info("MMServers check up started with interval " + intervalTime + " seconds");
+        }
+        future = intervalTime > 0 ?  ThreadPools.scheduler.scheduleAtFixedRate(new Runnable() {
                 public void run() {
                     if (mmb != null && mmb.getState() && ! mmb.isShutdown()) {
                         MMServers.this.doCheckUp();
@@ -110,7 +115,8 @@ public class MMServers extends MMObjectBuilder implements MMBaseObserver, org.mm
                 }
             },
             2,
-            intervalTime, TimeUnit.SECONDS);
+            intervalTime, TimeUnit.SECONDS) : null;
+
         ThreadPools.identify(future, "MMServer check up");
     }
     public void shutdown() {
@@ -124,6 +130,7 @@ public class MMServers extends MMObjectBuilder implements MMBaseObserver, org.mm
     /**
      * @javadoc
      */
+    @Override
     public Object getValue(MMObjectNode node, String field) {
         if (field.equals("showstate")) {
             return getGUIIndicator("state", node);
@@ -352,10 +359,12 @@ public class MMServers extends MMObjectBuilder implements MMBaseObserver, org.mm
      * MMServer object are field by field equals.
      */
 
+    @Override
     public boolean equals(MMObjectNode o1, MMObjectNode o2) {
         return o1 == null ? o2 == null : o2 != null && (o1.getNumber() == o2.getNumber() && o1.getValue("name").equals(o2.getValue("name")) && o1.getValue("host").equals(o2.getValue("host")));
     }
 
+    @Override
     public String toString(MMObjectNode n) {
         return "" + n.getValue("name") + "@" + n.getValue("host");
     }

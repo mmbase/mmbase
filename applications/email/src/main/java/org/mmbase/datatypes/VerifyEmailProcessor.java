@@ -16,6 +16,7 @@ import org.mmbase.datatypes.processors.Processor;
 import org.mmbase.storage.search.FieldCompareConstraint;
 import org.mmbase.util.Casting;
 import org.mmbase.util.GenericResponseWrapper;
+import org.mmbase.util.HttpServletRequestUtils;
 import org.mmbase.util.functions.Function;
 import org.mmbase.util.functions.Parameters;
 import org.mmbase.util.logging.Logger;
@@ -113,16 +114,40 @@ public class VerifyEmailProcessor implements CommitProcessor, Processor, java.io
         emailTextBundle = b;
         String from = getResourceBundle(Locale.US).getString("from");
         if (from != null && ! "".equals(from)) {
-            try {
-                InternetAddress ia  = InternetAddress.parse(from)[0];
-                verificationReceivers.add(ia.getAddress());
-            } catch (Exception e) {
-                log.error(e);
+            String address = getAddress(from);
+            if (address != null) {
+                verificationReceivers.add(address);
+            } else {
+                log.error("No address in " + from);
             }
         }
 
     }
 
+
+    /**
+     * The bare address of the first address in a 'from' text like <code>Name &lt;user@example.org&gt;</code> or
+     * <code>user@example.org</code>. Not with javax.mail's InternetAddress, which needs the mail implementation on the
+     * class path, merely to parse this.
+     * @return the address, or <code>null</code> if there is none
+     * @since MMBase-1.9.7
+     */
+    static String getAddress(String from) {
+        if (from == null) {
+            return null;
+        }
+        String address;
+        int open = from.indexOf('<');
+        int close = open < 0 ? -1 : from.indexOf('>', open);
+        if (close > open) {
+            address = from.substring(open + 1, close);
+        } else {
+            int comma = from.indexOf(',');
+            address = comma < 0 ? from : from.substring(0, comma);
+        }
+        address = address.trim();
+        return address.isEmpty() || address.indexOf('@') < 0 ? null : address;
+    }
 
     protected ResourceBundle getResourceBundle(Locale locale) {
         if (emailTextBundle != null) {
@@ -319,7 +344,7 @@ public class VerifyEmailProcessor implements CommitProcessor, Processor, java.io
                     }
                 }
 
-                Module emailModule   = cloud.getCloudContext().getModule("sendmail");
+                org.mmbase.bridge.Module emailModule   = cloud.getCloudContext().getModule("sendmail");
 
 
                 NodeManager emailBuilder = cloud.getNodeManager(emailModule.getProperty("emailbuilder"));
@@ -336,10 +361,10 @@ public class VerifyEmailProcessor implements CommitProcessor, Processor, java.io
 
 
                 if (req != null) {
-                    String scheme = req.getScheme();
+                    String scheme = HttpServletRequestUtils.getScheme(req);
                     u.append(scheme).append("://");
-                    u.append(req.getServerName());
-                    int port = req.getServerPort();
+                    u.append(HttpServletRequestUtils.getServerName(req));
+                    int port = HttpServletRequestUtils.getServerPort(req);
                     u.append((port == 80 && "http".equals(scheme)) ||
                              (port == 443 && "https".equals(scheme))
                              ? "" : ":" + port);

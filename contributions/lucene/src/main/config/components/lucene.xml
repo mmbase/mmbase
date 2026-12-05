@@ -6,7 +6,7 @@
     xmlns:xi="http://www.w3.org/2001/XInclude"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://www.mmbase.org/xmlns/component
-                        http://www.mmbase.org/xmlns/component.xsd">
+                        https://www.mmbase.org/xmlns/component.xsd">
 
   <description xml:lang="nl">MMBase lucene</description>
   <description xml:lang="en">MMBase lucene</description>
@@ -51,9 +51,10 @@
       mimetype="text/html" >
     <title xml:lang="en">Lucene documentation</title>
     <title xml:lang="nl">Documentatie voor Lucene</title>
-    <xi:include href="http://www.mmbase.org/components/docbook.head.xml" />
+    <xi:include href="https://www.mmbase.org/components/docbook.head.xml" />
     <body>
       <class name="org.mmbase.framework.DocumentationRenderer">
+        <param name="project">mmbase</param>
         <param name="module">contributions/lucene</param>
         <param name="docbook">documentation/lucene.xml</param>
       </class>

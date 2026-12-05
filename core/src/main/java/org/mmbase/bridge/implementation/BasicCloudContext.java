@@ -9,12 +9,16 @@ See http://www.MMBase.org/license
 */
 
 package org.mmbase.bridge.implementation;
+import java.util.*;
+
 import org.mmbase.bridge.*;
 import org.mmbase.security.*;
 import org.mmbase.storage.search.SearchQueryHandler;
+import org.mmbase.bridge.Module;
 import org.mmbase.module.core.*;
-import java.util.*;
-import org.mmbase.util.logging.*;
+import org.mmbase.security.*;
+import org.mmbase.util.logging.Logger;
+import org.mmbase.util.logging.Logging;
 
 /**
  * This is the base class for {@link org.mmbase.bridge.LocalContext} (which is probably its only
@@ -124,9 +128,15 @@ public abstract class BasicCloudContext implements CloudContext {
         if ( !localClouds.contains(cloudName) ) {
             throw new NotFoundException("Cloud '" + cloudName + "' does not exist.");
         }
-        if (mmb == null || ! mmb.getState()) {
-            throw new NotFoundException("MMBase is not yet initialized");
+        if (mmb == null) {
+            throw new NotFoundException("MMBase is not yet initialized (null)");
         }
+        if (mmb.isShutdown()) {
+            throw new NotFoundException("MMBase is shut down");
+        }
+        if (! mmb.getState()) {
+            throw new NotFoundException("MMBase is not yet initialized: " + mmb.getMMBaseState());
+         }
     }
     @Override
     public Cloud getCloud(String cloudName) {

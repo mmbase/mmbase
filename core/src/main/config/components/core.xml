@@ -7,7 +7,7 @@
     xmlns:xi="http://www.w3.org/2001/XInclude"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:schemaLocation="http://www.mmbase.org/xmlns/component
-                        http://www.mmbase.org/xmlns/component.xsd">
+                        https://www.mmbase.org/xmlns/component.xsd">
 
   <description xml:lang="en">MMBase core components</description>
   <description xml:lang="nl">MMBase core-componenten</description>
@@ -44,7 +44,7 @@
     <title xml:lang="en">Welcome</title>
     <title xml:lang="nl">Welkom</title>
     <description xml:lang="en">Shows welcome page for MMBase admin pages</description>
-    <description xml:lang="nl">Welkompagina voor de MMBase admin pagina's</description>
+    <description xml:lang="nl">Welkomspagina voor de MMBase admin pagina's</description>
     <body jsp="about.jspx" />
   </block>
 
@@ -162,7 +162,7 @@
       Overzicht van datatypes
     </description>
     <body jsp="datatypes.jspx">
-      <param name="nodemanager"      type="String" />
+      <param name="nodemanager"   type="String" />
       <param name="field"   type="String" />
     </body>
   </block>
@@ -320,7 +320,7 @@
          mimetype="text/html">
     <title xml:lang="en">Caches</title>
     <title xml:lang="nl">Caches</title>
-    <description xml:lang="en">This tools hows the performance of the various MMBase
+    <description xml:lang="en">This tools shows the performance of the various MMBase
     caches. You can also (temporary) turn on/off the cache here. For a persistant
     change you should change caches.xml.</description>
     <description xml:lang="nl">Deze pagina toont de performance van de verschillende MMBase
@@ -481,11 +481,12 @@
          classification="mmbase.documentation"
          mimetype="text/html">
     <title>Components</title>
-    <xi:include href="http://www.mmbase.org/components/docbook.head.xml" />
+    <xi:include href="https://www.mmbase.org/components/docbook.head.xml" />
     <body>
       <class name="org.mmbase.framework.DocumentationRenderer">
         <param name="docbook">backenddevelopers/components/index.xml</param>
         <param name="includeRenderTime">xml-comments</param>
+        <param name="timeout">10000</param>
       </class>
     </body>
   </block>
@@ -504,7 +505,7 @@
          mimetype="text/html">
     <body>
       <class name="org.mmbase.framework.ConnectionRenderer">
-        <param name="url">http://www.mmbase.org/rss</param>
+        <param name="url">https://github.com/orgs/mmbase/discussions.atom</param>
         <param name="xslt">xslt/rss.xslt</param>
       </class>
     </body>
@@ -527,7 +528,7 @@
          mimetype="text/html">
     <body>
       <class name="org.mmbase.framework.ConnectionRenderer">
-        <param name="url">http://search.twitter.com/search.atom?q=mmbase</param>
+        <param name="url">https://www.mmbase.org/twitter/rss.xml</param> <!-- just store the lastest version of that. Twitter/X does not provide an RSS feed any more -->
         <param name="xslt">xslt/rss.xslt</param>
       </class>
     </body>
@@ -552,8 +553,9 @@
          mimetype="text/html">
     <body>
       <class name="org.mmbase.framework.ConnectionRenderer">
-        <param name="url">http://www.mmbase.org/jira/sr/jira.issueviews:searchrequest-rss/temp/SearchRequest.xml?pid=10000&amp;fixfor=10171&amp;sorter/field=issuekey&amp;sorter/order=DESC&amp;tempMax=1000</param>
+        <param name="url">https://github.com/mmbase/mmbase/releases.atom</param>
         <param name="xslt">xslt/rss.xslt</param>
+        <param name="timeout">10s</param>
       </class>
     </body>
   </block>
@@ -620,8 +622,8 @@
          mimetype="text/html">
     <title xml:lang="nl">Documentatie</title>
     <title xml:lang="en">Documentation</title>
-    <description xml:lang="en">Renderering of our docbook documentation (expiremental)</description>
-    <xi:include href="http://www.mmbase.org/components/docbook.head.xml" />
+    <description xml:lang="en">Rendering of our docbook documentation (experimental)</description>
+    <xi:include href="https://www.mmbase.org/components/docbook.head.xml" />
     <body>
       <class name="org.mmbase.framework.DocumentationRenderer">
         <param name="docbook">index.xml</param>
@@ -637,14 +639,14 @@
     <title xml:lang="en">Java API documentation</title>
     <body>
       <class name="org.mmbase.framework.IFrameRenderer">
-        <param name="url">http://www.mmbase.org/api/overview-summary.html</param>
+        <param name="url">https://www.mmbase.org/api/overview-summary.html</param>
       </class>
     </body>
   </block>
 
   <block name="docbook"
          mimetype="text/html">
-    <xi:include href="http://www.mmbase.org/components/docbook.head.xml" />
+    <xi:include href="https://www.mmbase.org/components/docbook.head.xml" />
     <body>
       <class name="org.mmbase.framework.DocumentationRenderer">
         <param name="includeRenderTime">xml-comments</param>

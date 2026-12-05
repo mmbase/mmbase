@@ -9,11 +9,11 @@ See http://www.MMBase.org/license
 */
 package org.mmbase.util.images;
 
-import java.io.*;
-import java.util.regex.*;
+import java.io.IOException;
 
-import org.junit.*;
-import static org.junit.Assert.*;
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
 
 /**
  *
@@ -24,11 +24,11 @@ public class ImageMagickImageConverterTest {
 
 
     public void imageMagickVersion(String version, int major, int minor, int patch) {
-       Matcher m = ImageMagickImageConverter.IM_VERSION_PATTERN.matcher(version);
-       assert(m.matches());
-       assertEquals(major, Integer.parseInt(m.group(2)));
-       assertEquals(minor, Integer.parseInt(m.group(3)));
-       assertEquals(patch, Integer.parseInt(m.group(4)));
+       ImageMagickImageConverter.Version v = ImageMagickImageConverter.Version.parse(version);
+       assert(v.matches());
+       assertEquals(major, v.getMajor());
+       assertEquals(minor, v.getMinor());
+       assertEquals(patch, v.getPatch());
     }
 
     @Test

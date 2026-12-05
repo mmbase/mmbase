@@ -184,7 +184,7 @@ public class MMBase extends ProcessorModule {
     private int mmbaseState = STATE_START_UP;
 
     /**
-     * This set contains the names of buidlers that are in the process of being loaded.
+     * This set contains the names of builders that are in the process of being loaded.
      * The map is used to prevent circular references when extending builders.
      *
      * @since MMBase-1.6
@@ -495,6 +495,7 @@ public class MMBase extends ProcessorModule {
      */
     @Override
     public void shutdown() {
+        LOG.info("Shutting down MMBase");
         mmbaseState = STATE_SHUT_DOWN;
 
         //shutdown in the reverse order as init does
@@ -523,6 +524,7 @@ public class MMBase extends ProcessorModule {
         // change presently. so let's clean up mmbaseroot itself as well as possible...
         mmbaseroot = null;
     }
+
 
     /**
      * @since MMBase-1.7
@@ -1320,6 +1322,14 @@ public class MMBase extends ProcessorModule {
      */
     public boolean getState() {
         return mmbaseState == STATE_UP;
+    }
+
+    /**
+     * @since MMBase-1.9.7
+     * @return
+     */
+    public int getMMBaseState() {
+        return mmbaseState;
     }
 
     /**

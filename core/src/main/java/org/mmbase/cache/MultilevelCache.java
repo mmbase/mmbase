@@ -54,5 +54,5 @@ public class MultilevelCache extends QueryResultCache {
     private MultilevelCache(int size) {
         super(size);
     }
-        
+
 }

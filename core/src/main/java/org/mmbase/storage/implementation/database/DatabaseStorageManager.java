@@ -12,18 +12,19 @@ package org.mmbase.storage.implementation.database;
 import java.io.*;
 import java.sql.*;
 import java.util.*;
-
-import org.mmbase.module.database.MultiConnection;
-
 import org.mmbase.bridge.Field;
 import org.mmbase.bridge.NodeManager;
-import org.mmbase.datatypes.*;
 import org.mmbase.cache.Cache;
 import org.mmbase.cache.NodeCache;
 import org.mmbase.core.CoreField;
 import org.mmbase.core.util.Fields;
+import org.mmbase.datatypes.DataType;
+import org.mmbase.datatypes.DecimalDataType;
+import org.mmbase.datatypes.LengthDataType;
+import org.mmbase.datatypes.StringDataType;
 import org.mmbase.module.core.*;
 import org.mmbase.module.core.NodeSearchQuery;
+import org.mmbase.module.database.MultiConnection;
 import org.mmbase.storage.*;
 import org.mmbase.storage.search.CompositeConstraint;
 import org.mmbase.storage.search.SearchQueryException;
@@ -35,9 +36,9 @@ import org.mmbase.storage.util.*;
 import org.mmbase.util.Casting;
 import org.mmbase.util.IOUtil;
 import org.mmbase.util.SerializableInputStream;
+import org.mmbase.util.logging.Level;
 import org.mmbase.util.logging.Logger;
 import org.mmbase.util.logging.Logging;
-import org.mmbase.util.logging.Level;
 import org.mmbase.util.transformers.CharTransformer;
 
 /**
@@ -147,6 +148,12 @@ public class DatabaseStorageManager implements StorageManager<DatabaseStorageMan
         return System.nanoTime();
     }
 
+
+    protected final boolean logQuery(String query, long startTime, long afterExecute) {
+        long duration = afterExecute - startTime;
+        getFactory().logQuery("afterexecute:" + query, duration);
+        return logQuery(query, startTime);
+    }
 
     protected final boolean logQuery(String query, long startTime) {
         long duration = System.nanoTime() - startTime;
@@ -356,7 +363,17 @@ public class DatabaseStorageManager implements StorageManager<DatabaseStorageMan
      */
     protected void commitChange(MMObjectNode node, String change) {
         if (inTransaction && factory.supportsTransactions()) {
-            changes.put(node, change);
+            String existingChange = changes.get(node);
+            if (existingChange ==  null) {
+                changes.put(node, change);
+            } else {
+                for (char c : change.toCharArray()) {
+                    if (existingChange.indexOf(c) == -1) {
+                        existingChange += c;
+                    }
+                }
+                changes.put(node, existingChange);
+            }
         } else {
             try {
                 factory.getChangeManager().commit(node, change);
@@ -3678,13 +3695,17 @@ public class DatabaseStorageManager implements StorageManager<DatabaseStorageMan
             long p = 1;
             int c;
             InputStream stream = getBinaryStream();
+            byte[] buf = new byte[1024];
             try {
-                while((c = stream.read()) > -1) {
-                    if (p >= pos) {
-                        b.write(c);
+                while((c = stream.read(buf)) > -1) {
+                    for (int i = 0; i < c; i++) {
+                        if (p >= pos) {
+                            b.write(buf[i]);
+                            if (p >= pos + length) break;
+                        }
+                        p++;
                     }
-                    p++;
-                    if (p > pos + length) break;
+                    if (p >= pos + length) break;
                 }
             } catch (IOException ioe) {
                 LOG.error(ioe);
@@ -3870,10 +3891,13 @@ public class DatabaseStorageManager implements StorageManager<DatabaseStorageMan
     public void executeQuery(String sql, ResultSetReader reader) throws SQLException {
         long startTime = getLogStartTime();
         String message = null;
+        long afterExecute = startTime;
         try {
             Connection con = getActiveConnection();
             PreparedStatement stmt = con.prepareStatement(sql);
             ResultSet rs = stmt.executeQuery();
+            afterExecute = getLogStartTime();
+
             reader.read(rs);
 
         } catch (SQLException e) {
@@ -3883,7 +3907,7 @@ public class DatabaseStorageManager implements StorageManager<DatabaseStorageMan
             throw e;
         } finally {
             releaseActiveConnection();
-            logQuery(sql + (message == null ? "" : " (" + message + ")"), startTime);
+            logQuery(sql + (message == null ? "" : " (" + message + ")"), startTime, afterExecute);
         }
     }
 
