@@ -41,6 +41,7 @@ public class UrlWriterTag extends UrlTag  implements Writer {
 
     }
 
+    @Override
     public int doAfterBody() throws JspException {
         return helper.doAfterBody();
     }

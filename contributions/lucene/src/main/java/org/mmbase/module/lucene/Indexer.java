@@ -630,24 +630,30 @@ public class Indexer implements Comparable<Indexer> {
         try {
             Directory dir = copy ? getDirectoryForFullIndex(): getDirectory();
             if (log.isDebugEnabled()) log.debug("dir: " + dir);
-            for (String file : dir.list()) {
-                if (file != null) {
-                    try {
-                        log.service("Deleting " + file);
-                        dir.deleteFile(file);
-                    } catch (Exception e) {
-                        log.warn(e);
+            String[] files = dir.list();
+            if (files != null) {
+                for (String file : files) {
+                    if (file != null) {
+                        try {
+                            log.service("Deleting " + file);
+                            dir.deleteFile(file);
+                        } catch (Exception e) {
+                            log.warn(e);
+                        }
                     }
                 }
             }
             if (dir instanceof FSDirectory) {
                 File fsdir = ((FSDirectory) dir).getFile();
-                for (File file : fsdir.listFiles()) {
-                    try {
-                        log.service("Deleting " + file);
-                        file.delete();
-                    } catch (Exception e) {
-                        log.warn(e);
+                File[] fsfiles = fsdir.listFiles();
+                if (fsfiles != null) {
+                    for (File file : fsfiles) {
+                        try {
+                            log.service("Deleting " + file);
+                            file.delete();
+                        } catch (Exception e) {
+                            log.warn(e);
+                        }
                     }
                 }
             }
@@ -679,6 +685,7 @@ public class Indexer implements Comparable<Indexer> {
     }
 
 
+    @Override
     public int compareTo(Indexer o) {
         return getName().compareTo(o.getName());
     }
