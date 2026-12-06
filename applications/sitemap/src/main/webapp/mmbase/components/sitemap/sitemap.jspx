@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<div
+    class="mm_c c_sitemap b_admin ${requestScope.componentClassName}"
+    id="${requestScope.componentId}"
+    xmlns="http://www.w3.org/1999/xhtml"
+    xmlns:c="http://java.sun.com/jsp/jstl/core"
+    xmlns:fn="http://java.sun.com/jsp/jstl/functions"
+    xmlns:jsp="http://java.sun.com/JSP/Page"
+    xmlns:mm="http://www.mmbase.org/mmbase-taglib-2.0">
+  <jsp:output omit-xml-declaration="true" />
+  <jsp:directive.page import="java.io.File,org.mmbase.sitemap.SitemapGenerator,org.mmbase.sitemap.SitemapWriter" />
+
+  <jsp:scriptlet>
+    SitemapGenerator sitemapGenerator = SitemapGenerator.getInstance();
+    SitemapWriter.Result sitemapResult = sitemapGenerator.getCurrent();
+    request.setAttribute("sitemapResult", sitemapResult);
+    if (sitemapResult != null) {
+        long sitemapBytes = 0;
+        for (SitemapWriter.FileInfo fileInfo : sitemapResult.files) {
+            sitemapBytes += new File(sitemapResult.directory, fileInfo.name).length();
+        }
+        request.setAttribute("sitemapBytes", sitemapBytes);
+    }
+    try {
+        request.setAttribute("sitemapRobots", sitemapGenerator.robots());
+    } catch (Exception e) {
+        request.setAttribute("sitemapRobotsError", e);
+    }
+  </jsp:scriptlet>
+
+  <p>
+    <mm:link page="/sitemap.xml" write="false" jspvar="sitemapUrl">
+      <a href="${sitemapUrl}">sitemap.xml</a>
+    </mm:link>
+    |
+    <mm:link page="/robots.txt" write="false" jspvar="robotsUrl">
+      <a href="${robotsUrl}">robots.txt</a>
+    </mm:link>
+  </p>
+
+  <h3>Sitemap</h3>
+  <c:choose>
+    <c:when test="${not empty sitemapResult}">
+      <table summary="Sitemap status">
+        <tr><th>Generated</th><td>${sitemapResult.generated}</td></tr>
+        <tr><th>URLs</th><td>${sitemapResult.count}</td></tr>
+        <tr><th>Files</th><td>${fn:length(sitemapResult.files)}</td></tr>
+        <tr><th>Size</th><td>${sitemapBytes} bytes</td></tr>
+      </table>
+    </c:when>
+    <c:otherwise>
+      <p>The sitemap has not been generated yet.</p>
+    </c:otherwise>
+  </c:choose>
+
+  <h3>robots.txt</h3>
+  <c:choose>
+    <c:when test="${not empty sitemapRobots}">
+      <pre><c:out value="${sitemapRobots}" /></pre>
+    </c:when>
+    <c:when test="${not empty sitemapRobotsError}">
+      <p>Could not generate robots.txt: <c:out value="${sitemapRobotsError.message}" /></p>
+    </c:when>
+    <c:otherwise>
+      <p>robots.txt is empty.</p>
+    </c:otherwise>
+  </c:choose>
+</div>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component
+    name="sitemap"
+    version="0"
+    xmlns="http://www.mmbase.org/xmlns/component"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.mmbase.org/xmlns/component https://www.mmbase.org/xmlns/component.xsd">
+
+  <description xml:lang="en">MMBase Sitemap</description>
+  <description xml:lang="nl">MMBase Sitemap</description>
+
+  <block
+      classification="mmbase.tools"
+      name="sitemap"
+      mimetype="text/html">
+    <title xml:lang="en">Sitemap</title>
+    <title xml:lang="nl">Sitemap</title>
+    <description xml:lang="en">Inspects the generated sitemap and robots.txt.</description>
+    <description xml:lang="nl">Bekijk de gegenereerde sitemap en robots.txt.</description>
+    <body jsp="sitemap.jspx" />
+  </block>
+</component>
