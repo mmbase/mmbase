@@ -49,6 +49,14 @@ public class ResourceLoaderTest {
         assertNull(ResourceLoader.getWebRoot().getResource("https://example.invalid/tmf2/edit/"));
     }
 
+    @Test
+    public void defaultExternalURLPattern() {
+        assertNotNull(ResourceLoader.getConfigurationRoot().getResource(
+            "https://raw.githubusercontent.com/mmbase/mmdocs/refs/heads/main/src/docbook/index.xml"));
+        assertNull(ResourceLoader.getConfigurationRoot().getResource(
+            "https://raw.githubusercontent.com/other/project/main/index.xml"));
+    }
+
     /**
      * ResourceLoader's own http://localhost/... URLs (database nodes, not found) are not remote
      */

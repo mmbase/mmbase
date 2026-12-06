@@ -139,13 +139,34 @@ public class ResourceLoader extends ClassLoader {
     /**
      * A resource name which is itself an absolute URL (like <code>https://host/x.xml</code> or
      * <code>file:/etc/passwd</code>) would otherwise resolve to exactly that URL, outside this
-     * ResourceLoader. That is refused, unless the system property
-     * <code>mmbase.resourceloader.allowExternal</code> is <code>true</code>.
+     * ResourceLoader. By default only the MMBase documentation repository is allowed. The
+     * system property may contain a regular expression matching allowed external URLs.
+     * The values <code>true</code> and <code>false</code> remain supported for compatibility.
      * @since MMBase-1.9.8
      */
-    public static final boolean ALLOW_EXTERNAL = Boolean.getBoolean("mmbase.resourceloader.allowExternal");
+    public static final String DEFAULT_EXTERNAL_RESOURCE_PATTERN =
+        "https://raw\\.githubusercontent\\.com/mmbase/mmdocs(?:/.*)?";
+    public static final boolean ALLOW_EXTERNAL =
+        "true".equalsIgnoreCase(System.getProperty("mmbase.resourceloader.allowExternal"));
+    public static final java.util.regex.Pattern EXTERNAL_RESOURCE_PATTERN = externalResourcePattern();
 
     private static final java.util.regex.Pattern ABSOLUTE_URL = java.util.regex.Pattern.compile("^([a-zA-Z][a-zA-Z0-9+.-]*):.*", java.util.regex.Pattern.DOTALL);
+
+    private static java.util.regex.Pattern externalResourcePattern() {
+        String expression = System.getProperty("mmbase.resourceloader.allowExternal",
+                                                DEFAULT_EXTERNAL_RESOURCE_PATTERN);
+        if ("true".equalsIgnoreCase(expression)) {
+            expression = ".*";
+        } else if ("false".equalsIgnoreCase(expression)) {
+            expression = "(?!)";
+        }
+        try {
+            return java.util.regex.Pattern.compile(expression);
+        } catch (java.util.regex.PatternSyntaxException e) {
+            throw new IllegalArgumentException("Invalid regular expression in system property "
+                                               + "mmbase.resourceloader.allowExternal: " + expression, e);
+        }
+    }
 
     /**
      * Used for files, and servlet resources.
@@ -608,7 +629,8 @@ public class ResourceLoader extends ClassLoader {
 
     /**
      * For names which come from configuration, never from a request: like {@link #getResource(String)}, but a name which is
-     * an absolute URL (like <code>https://host/x.xslt</code>) is used as is, also if {@link #ALLOW_EXTERNAL} is false.
+     * an absolute URL (like <code>https://host/x.xslt</code>) is used as is if it matches
+     * {@link #EXTERNAL_RESOURCE_PATTERN}.
      * @since MMBase-1.9.8
      */
     public URL getConfiguredResource(String name) {
@@ -660,12 +682,12 @@ public class ResourceLoader extends ClassLoader {
             } else if (name.startsWith(PROTOCOL + ":")) {
                 return newURL(name);
             } else {
-                if (! ALLOW_EXTERNAL) {
-                    java.util.regex.Matcher m = ABSOLUTE_URL.matcher(name);
-                    if (m.matches() && ! PROTOCOL.equalsIgnoreCase(m.group(1))) {
-                        log.warn("Not resolving '" + name + "': it is outside " + context + " (set -Dmmbase.resourceloader.allowExternal=true to allow)");
-                        return null;
-                    }
+                java.util.regex.Matcher m = ABSOLUTE_URL.matcher(name);
+                if (m.matches() && ! PROTOCOL.equalsIgnoreCase(m.group(1))
+                    && ! EXTERNAL_RESOURCE_PATTERN.matcher(name).matches()) {
+                    log.warn("Not resolving '" + name + "': it is outside " + context
+                             + " (set -Dmmbase.resourceloader.allowExternal to a matching regular expression to allow)");
+                    return null;
                 }
                 return new URL(context, name);
             }
@@ -2588,4 +2610,3 @@ public class ResourceLoader extends ClassLoader {
 
 
 }
-
