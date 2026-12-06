@@ -47,4 +47,15 @@ public class DocumentationRendererTest {
 
     }
 
+    @Test
+    public void rmmciUrl() {
+        DocumentationRenderer renderer = new DocumentationRenderer(Renderer.Type.BODY, new Block("test", "text/html", new BasicComponent("bla"), "cla"));
+        renderer.setRepository("https://raw.githubusercontent.com/mmbase");
+        renderer.setProject("mmbase-rmmci");
+        renderer.setModule("documentation/backenddevelopers/rmmci");
+        renderer.setDocbook("index.xml");
+        assertEquals("https://raw.githubusercontent.com/mmbase/mmbase-rmmci/refs/heads/main/documentation/backenddevelopers/rmmci/index.xml",
+                     renderer.getUri().toString());
+    }
+
 }

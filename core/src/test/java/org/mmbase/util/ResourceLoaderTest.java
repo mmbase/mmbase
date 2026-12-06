@@ -53,8 +53,16 @@ public class ResourceLoaderTest {
     public void defaultExternalURLPattern() {
         assertNotNull(ResourceLoader.getConfigurationRoot().getResource(
             "https://raw.githubusercontent.com/mmbase/mmdocs/refs/heads/main/src/docbook/index.xml"));
+        assertNotNull(ResourceLoader.getConfigurationRoot().getResource(
+            "https://raw.githubusercontent.com/mmbase/mmbase-rmmci/refs/heads/main/documentation/backenddevelopers/rmmci/index.xml"));
         assertNull(ResourceLoader.getConfigurationRoot().getResource(
             "https://raw.githubusercontent.com/other/project/main/index.xml"));
+        assertNotNull(ResourceLoader.getConfigurationRoot().getResource(
+            "https://www.mmbase.org/"));
+        assertNotNull(ResourceLoader.getConfigurationRoot().getResource(
+            "https://www.mmbase.org/some/resource.xml"));
+        assertNull(ResourceLoader.getConfigurationRoot().getResource(
+            "https://not.www.mmbase.org/some/resource.xml"));
     }
 
     /**

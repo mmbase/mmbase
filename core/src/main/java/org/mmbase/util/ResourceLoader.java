@@ -145,7 +145,7 @@ public class ResourceLoader extends ClassLoader {
      * @since MMBase-1.9.8
      */
     public static final String DEFAULT_EXTERNAL_RESOURCE_PATTERN =
-        "https://raw\\.githubusercontent\\.com/mmbase/mmdocs(?:/.*)?";
+        "https://(?:raw\\.githubusercontent\\.com/mmbase|www\\.mmbase\\.org)(?:/.*)?";
     public static final boolean ALLOW_EXTERNAL =
         "true".equalsIgnoreCase(System.getProperty("mmbase.resourceloader.allowExternal"));
     public static final java.util.regex.Pattern EXTERNAL_RESOURCE_PATTERN = externalResourcePattern();
