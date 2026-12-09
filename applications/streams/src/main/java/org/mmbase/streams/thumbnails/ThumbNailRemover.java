@@ -63,6 +63,7 @@ public class ThumbNailRemover implements NodeEventListener {
         if (ne.getType() == Event.TYPE_CHANGE) {
             if ("thumbnails".equals(ne.getBuilderName()) && ne.getChangedFields().contains("time")) {
                 Cloud cloud = ContextProvider.getDefaultCloudContext().getCloud("mmbase", "class", null);
+                WaitFunction.forget(ne.getNodeNumber());
                 Node node = cloud.getNode(ne.getNodeNumber());
                 if (! node.isNull("handle")) {
                     node.setValue("handle", null);

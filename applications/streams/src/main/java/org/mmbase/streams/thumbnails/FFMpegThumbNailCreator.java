@@ -77,6 +77,12 @@ public class FFMpegThumbNailCreator implements  Callable<Long> {
 
     public Long call() {
         int count = 1;
+        // the job may have been queued for a while, perhaps the image was made in the mean time
+        Node current = node.getCloud().getNode(node.getNumber());
+        if (! current.isNull(field)) {
+            LOG.service("Thumbnail " + node.getNumber() + " already has an image, not running ffmpeg again");
+            return current.getSize(field);
+        }
         File input;
         try {
             input = (File) source.getFunctionValue("file", null).get();
@@ -93,6 +99,11 @@ public class FFMpegThumbNailCreator implements  Callable<Long> {
             return null;
         }
         CommandExecutor.Method method = Executors.getFreeExecutor(Stage.RECOGNIZER);    // get a recognizer one, they are shortest in use
+        if (method == null) {
+            // interrupted while waiting for a free executor (getFreeExecutor swallowed the interrupt)
+            Thread.currentThread().interrupt();
+            return -1l;
+        }
         String command = "ffmpeg";
         List<String> args = new ArrayList<String>();
         // -ss before -i: seek in the input (jumps to the nearest keyframe) instead of decoding
@@ -134,6 +145,12 @@ public class FFMpegThumbNailCreator implements  Callable<Long> {
             LOG.error(pe.getMessage(), pe);
         } catch (InterruptedException  ie) {
             LOG.service(ie.getMessage(), ie);
+            Thread.currentThread().interrupt();
+        } finally {
+            // CommandExecutor releases the method too, but not if we failed before calling it. And it does not wake up
+            // the threads waiting in Executors#getFreeExecutor for a free one.
+            method.setInUse(false);
+            Executors.notifyExecutors();
         }
         return -1l;
     }
