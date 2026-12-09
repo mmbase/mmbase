@@ -95,11 +95,13 @@ public class FFMpegThumbNailCreator implements  Callable<Long> {
         CommandExecutor.Method method = Executors.getFreeExecutor(Stage.RECOGNIZER);    // get a recognizer one, they are shortest in use
         String command = "ffmpeg";
         List<String> args = new ArrayList<String>();
+        // -ss before -i: seek in the input (jumps to the nearest keyframe) instead of decoding
+        // every frame up to the offset, which is very expensive for long or high resolution sources.
+        args.add("-ss");
+        args.add(String.format(Locale.US, "%.2f", node.getDoubleValue("time") / 1000));
         args.add("-i");
         args.add(input.getAbsolutePath());
         args.add("-an"); // audio doesn't make sense
-        args.add("-ss");
-        args.add(String.format(Locale.US, "%.2f", node.getDoubleValue("time") / 1000));
         //args.add("-t");
         //args.add("00:00:01");
         args.add("-vframes");
