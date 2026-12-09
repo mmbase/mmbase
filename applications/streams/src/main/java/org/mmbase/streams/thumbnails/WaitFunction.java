@@ -21,7 +21,11 @@ along with MMBase. If not, see <http://www.gnu.org/licenses/>.
 
 package org.mmbase.streams.thumbnails;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -54,12 +58,71 @@ public class WaitFunction extends NodeFunction<Node> {
         return wait(thumb, TIMEOUT);
     }
 
+    /**
+     * Thumbnails (by node number) for which a creator is queued or running. Requests for a thumbnail that is already
+     * being created wait for that job, instead of submitting yet another ffmpeg call for the same image.
+     */
+    private static final ConcurrentMap<Integer, Future<Long>> RUNNING = new ConcurrentHashMap<Integer, Future<Long>>();
+
+    /**
+     * Thumbnails (by node number) for which ffmpeg did not produce an image. These are not retried (until restart, or
+     * until {@link #forget(int)}), otherwise every view of a page with such a thumbnail would run ffmpeg again.
+     */
+    private static final Set<Integer> FAILED = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Makes sure that a next request for the given thumbnail will try to create it again, e.g. because its time changed.
+     */
+    static void forget(int thumbNumber) {
+        FAILED.remove(thumbNumber);
+    }
+
+    static boolean hasFailed(int thumbNumber) {
+        return FAILED.contains(thumbNumber);
+    }
+
+    private static Future<Long> getOrSubmit(final Node thumb) {
+        final int number = thumb.getNumber();
+        Future<Long> existing = RUNNING.get(number);
+        if (existing != null) {
+            LOG.service("Thumbnail " + number + " is already being created");
+            return existing;
+        }
+        final FFMpegThumbNailCreator creator = new FFMpegThumbNailCreator(thumb, thumb.getNodeManager().getField("handle"));
+        final FutureTask<Long> task = new FutureTask<Long>(() -> {
+            Long result = creator.call();
+            if ((result == null || result < 1) && ! Thread.currentThread().isInterrupted()) {
+                LOG.warn("Could not create thumbnail " + number + " (result " + result + "), will not try again");
+                FAILED.add(number);
+            }
+            return result;
+        }) {
+            @Override
+            protected void done() {
+                RUNNING.remove(number, this);
+            }
+        };
+        existing = RUNNING.putIfAbsent(number, task);
+        if (existing != null) {
+            // other thread was just before us
+            return existing;
+        }
+        LOG.debug("Triggering a conversion");
+        Executors.submit(Stage.RECOGNIZER, () -> {
+            task.run();
+            return null;
+        });
+        return task;
+    }
+
     static long wait(final Node thumb, Integer timeout) {
         if (timeout < 0) timeout = TIMEOUT;
         if (thumb.isNull("handle")) {
-            LOG.debug("Triggering a conversion");
-            FFMpegThumbNailCreator callable = new FFMpegThumbNailCreator(thumb, thumb.getNodeManager().getField("handle"));
-            Future<Long> future = Executors.submit(Stage.RECOGNIZER, callable);
+            if (FAILED.contains(thumb.getNumber())) {
+                LOG.debug("Creating thumbnail " + thumb.getNumber() + " failed before, not trying again");
+                return 0;
+            }
+            Future<Long> future = getOrSubmit(thumb);
             try {
                 LOG.service("And waiting " + timeout + " seconds for it");
                 Long result = future.get(timeout, TimeUnit.SECONDS); // wait for result
@@ -74,6 +137,7 @@ public class WaitFunction extends NodeFunction<Node> {
                 return 0;
             } catch (InterruptedException ie) {
                 LOG.warn(ie.getMessage(), ie);
+                Thread.currentThread().interrupt();
                 return 0;
             } catch (ExecutionException ee) {
                 LOG.error(ee.getMessage(), ee);
