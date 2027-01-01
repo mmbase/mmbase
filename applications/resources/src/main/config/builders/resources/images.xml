@@ -38,9 +38,9 @@
 
     <!-- convert using ImageMagick -->
     <property name="ImageConvertClass">org.mmbase.util.images.ImageMagickImageConverter</property>
-    <!-- Defaults to 'convert' or 'convert.exe' on windows systems  -->
+    <!-- Defaults to 'magick' (ImageMagick 7) if that is available, and to 'convert' otherwise. On windows systems '.exe' is appended -->
     <!--
-    <property name="ImageConvert.ConverterCommand">convert</property>
+    <property name="ImageConvert.ConverterCommand">magick</property>
     -->
     <property name="ImageConvert.ConverterRoot"></property>
 
