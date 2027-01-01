@@ -74,6 +74,26 @@ public class ImageMagickImageConverter extends AbstractImageConverter implements
 
     }
 
+    /**
+     * Determines which command to use if none is configured. In ImageMagick 7 'convert' is deprecated (it issues a
+     * warning on every call) in favour of 'magick'. That doesn't exist in older versions, nor in GraphicsMagick, so then
+     * 'convert' is used.
+     * @param converterRoot configured directory of the command, or empty if it must be found in the path
+     * @param extension extension of executables on the current platform
+     * @since MMBase-1.9.8
+     */
+    private String getDefaultConverterCommand(String converterRoot, String extension) {
+        String magick = "magick" + extension;
+        boolean available;
+        if (converterRoot.equals("")) {
+            converterPath = magick;
+            available = Version.parse(getOutput("-version").toString()).matches();
+        } else {
+            available = new File(converterRoot, magick).isFile();
+        }
+        return available ? magick : "convert" + extension;
+    }
+
 
     /**
      * This function initializes this class
@@ -84,7 +104,7 @@ public class ImageMagickImageConverter extends AbstractImageConverter implements
     @Override
     public void init(Map<String, String> params) {
         String converterRoot = "";
-        String converterCommand = "convert";
+        String converterCommand = null;
 
         String tmp;
         tmp =  params.get("ImageConvert.ConverterRoot");
@@ -127,12 +147,14 @@ public class ImageMagickImageConverter extends AbstractImageConverter implements
             }
         }
 
-        if(System.getProperty("os.name") != null && System.getProperty("os.name").startsWith("Windows")) {
-            // on the windows system, we _can_ assume the it uses .exe as extention...
-            // otherwise the check on existance of the program will fail.
-            if (!converterCommand.endsWith(".exe")) {
-                converterCommand += ".exe";
-            }
+        // on the windows system, we _can_ assume the it uses .exe as extention...
+        // otherwise the check on existance of the program will fail.
+        String osName = System.getProperty("os.name");
+        String extension = osName != null && osName.startsWith("Windows") ? ".exe" : "";
+        if (converterCommand == null) {
+            converterCommand = getDefaultConverterCommand(converterRoot, extension);
+        } else if (!converterCommand.endsWith(extension)) {
+            converterCommand += extension;
         }
 
         String configFile = params.get("configfile");
@@ -187,6 +209,7 @@ public class ImageMagickImageConverter extends AbstractImageConverter implements
                 log.info("Supposing ImageMagick version " + v);
 
             }
+            im = v;
         }
 
 
