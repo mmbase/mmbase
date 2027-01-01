@@ -71,6 +71,5 @@
   <Environment name="mmbase/jdbc/probetime" type="java.lang.String" value="30"/>
   <Environment name="mmbase/jdbc/maxlifetime" type="java.lang.String" value="120"/>
   <Environment name="mmbase/imaging/ImageConvertClass" type="java.lang.String" value="org.mmbase.module.builders.ConvertImageMagick"/>
-  <Environment name="mmbase/imaging/ImageConvert.ConverterCommand" type="java.lang.String" value="convert"/>
   <Environment name="mmbase/imaging/ImageConvert.ConverterRoot" type="java.lang.String" value=""/>
 </Context>
