@@ -244,5 +244,11 @@ public class OSCacheImplementation<K, V> implements CacheImplementationInterface
         throw new UnsupportedOperationException("Size is not available for OSCache");
     }
 
-
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public Object getLock() {
+        return cacheImpl;
+    }
 }
